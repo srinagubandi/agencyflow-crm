@@ -52,6 +52,7 @@ model User {
   email         String?      @unique
   emailVerified DateTime?
   image         String?
+  password      String?
   role          Role         @default(SALES_REP)
   accounts      Account[]
   sessions      Session[]

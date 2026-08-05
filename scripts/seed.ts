@@ -1,12 +1,14 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding demo data...");
 
-  // Admin user (will be auto-promoted on first Google login)
-  // No password needed — Google OAuth handles auth
+  // Admin user — email/password auth
+  const adminPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
+  const hashedPassword = await bcrypt.hash(adminPassword, 12);
 
   // Demo clients
   const client1 = await prisma.client.upsert({
@@ -93,8 +95,15 @@ async function main() {
       data: {
         name: "Sri Nagubandi",
         email: process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com",
+        password: hashedPassword,
         role: "ADMIN",
       },
+    });
+  } else {
+    // Update password if user already exists
+    adminUser = await prisma.user.update({
+      where: { id: adminUser.id },
+      data: { password: hashedPassword, role: "ADMIN" },
     });
   }
 
