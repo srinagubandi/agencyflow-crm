@@ -8,5 +8,4 @@ cmds = ["npm install --legacy-peer-deps"]
 cmds = ["npx prisma generate", "npm run build"]
 
 [start]
-cmd = "node .next/standalone/server.js"
-
+cmd = "npm start"
