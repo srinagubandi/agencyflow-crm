@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/components/ThemeProvider";
 import {
   LayoutDashboard, TrendingUp, Users, Handshake,
   DollarSign, CheckSquare, BarChart2, LogOut,
-  Menu, X, Sun, Moon, ChevronRight
+  Menu, X, Sun, Moon, ChevronRight,
 } from "lucide-react";
 
 const NAV = [
@@ -22,12 +22,20 @@ const NAV = [
 
 export default function CrmSidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const router = useRouter();
+  const { user } = useAuth();
   const { theme, toggle } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+
+  const role = user?.role ?? "SALES_REP";
   const filtered = NAV.filter(n => n.roles.includes(role));
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   const SidebarInner = () => (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
@@ -70,15 +78,15 @@ export default function CrmSidebar() {
         </button>
         <div className={`flex items-center gap-2 px-3 py-2 ${collapsed?"justify-center":""}`}>
           <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-            {session?.user?.name?.[0]?.toUpperCase()??"U"}
+            {user?.name?.[0]?.toUpperCase() ?? user?.email?.[0]?.toUpperCase() ?? "U"}
           </div>
           {!collapsed && (
             <>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">{session?.user?.name}</p>
+                <p className="text-xs font-medium text-foreground truncate">{user?.name ?? user?.email}</p>
                 <p className="text-[10px] text-muted-foreground capitalize">{role.toLowerCase().replace("_"," ")}</p>
               </div>
-              <button onClick={() => signOut({ callbackUrl:"/login" })} className="p-1 rounded hover:bg-destructive/10 hover:text-destructive transition-colors">
+              <button onClick={handleLogout} className="p-1 rounded hover:bg-destructive/10 hover:text-destructive transition-colors">
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </>
@@ -108,3 +116,4 @@ export default function CrmSidebar() {
     </>
   );
 }
+

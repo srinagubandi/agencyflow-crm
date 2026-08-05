@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+
 import { Edit2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Legend, CartesianGrid } from "recharts";
@@ -10,8 +11,9 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const COLORS = ["#F47B20","#60a5fa","#22c55e","#a78bfa","#f59e0b","#f87171"];
 
 export default function RevenuePage() {
-  const { data: session } = useSession();
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+  const { user } = useAuth();
+  
+  const role = (user as any)?.role ?? "SALES_REP";
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
   const [entries, setEntries] = useState<any[]>([]);

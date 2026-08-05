@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+
 import { Plus, LayoutGrid, List, Search, X, Calendar, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -114,9 +115,10 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
 }
 
 export default function DealsPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as any)?.role ?? "SALES_REP";
-  const userId = (session?.user as any)?.id ?? "";
+  const { user } = useAuth();
+  
+  const role = (user as any)?.role ?? "SALES_REP";
+  const userId = (user as any)?.id ?? "";
   const [deals, setDeals] = useState<any[]>([]);
   const [clients, setClients] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);

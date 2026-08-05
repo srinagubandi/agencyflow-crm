@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+
 import { Plus, X, CheckSquare, Square, AlertTriangle, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { format, isPast, isToday } from "date-fns";
@@ -54,9 +55,10 @@ function TaskModal({ task, users, deals, currentUserId, onClose, onSaved }: any)
 }
 
 export default function TasksPage() {
-  const { data: session } = useSession();
-  const userId = (session?.user as any)?.id ?? "";
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+  const { user } = useAuth();
+  
+  const userId = (user as any)?.id ?? "";
+  const role = (user as any)?.role ?? "SALES_REP";
   const [tasks, setTasks] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [deals, setDeals] = useState<any[]>([]);

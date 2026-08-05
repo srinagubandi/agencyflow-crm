@@ -1,11 +1,12 @@
+import { getSession } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+
+
 import { prisma } from "@/lib/db";
 import { STAGE_PROBABILITY } from "@/lib/utils";
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getSession(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const deal = await prisma.deal.findUnique({
     where: { id: params.id },
@@ -21,7 +22,7 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 }
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
+  const session = await getSession(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const updateData: any = { ...body };
@@ -33,10 +34,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   return NextResponse.json(deal);
 }
 
-export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getSession(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if ((session.user as any).role === "PARTNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (session.role === "PARTNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await prisma.deal.delete({ where: { id: params.id } });
   return NextResponse.json({ success: true });
 }

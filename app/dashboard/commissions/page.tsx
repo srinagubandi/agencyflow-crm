@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+
 import { Plus, X, Clock, CheckCircle, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -54,8 +55,9 @@ function CommissionModal({ commission, deals, partners, onClose, onSaved }: any)
 }
 
 export default function CommissionsPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+  const { user } = useAuth();
+  
+  const role = (user as any)?.role ?? "SALES_REP";
   const [comms, setComms] = useState<any[]>([]);
   const [deals, setDeals] = useState<any[]>([]);
   const [partners, setPartners] = useState<any[]>([]);

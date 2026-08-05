@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useSession } from "next-auth/react";
+
 import { Plus, Search, ChevronDown, ChevronUp, X, Globe, Linkedin, Phone, Mail, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
@@ -70,8 +71,9 @@ function ContactModal({ clientId, contact, onClose, onSaved }: any) {
 }
 
 export default function ClientsPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+  const { user } = useAuth();
+  
+  const role = (user as any)?.role ?? "SALES_REP";
   const [clients, setClients] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string|null>(null);

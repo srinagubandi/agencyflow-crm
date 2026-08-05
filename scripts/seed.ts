@@ -1,12 +1,14 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding demo data...");
+  console.log("🌱 Seeding AgencyFlow CRM demo data...");
 
-  // Admin user (will be auto-promoted on first Google login)
-  // No password needed — Google OAuth handles auth
+  // Hash passwords for email/password auth
+  const adminHash = await bcrypt.hash("Propel2024!", 12);
+  const repHash = await bcrypt.hash("Sales2024!", 12);
 
   // Demo clients
   const client1 = await prisma.client.upsert({
@@ -93,10 +95,21 @@ async function main() {
       data: {
         name: "Sri Nagubandi",
         email: process.env.ADMIN_EMAIL ?? "sri@propel.dental",
+        password: adminHash,
         role: "ADMIN",
       },
     });
+  } else if (!adminUser.password) {
+    await prisma.user.update({ where: { id: adminUser.id }, data: { password: adminHash } });
   }
+
+  // Create a demo sales rep
+  await prisma.user.upsert({
+    where: { email: "alex@propel.dental" },
+    update: {},
+    create: { name: "Alex Johnson", email: "alex@propel.dental", password: repHash, role: "SALES_REP" },
+  });
+
 
   // Demo deals
   const deal1 = await prisma.deal.upsert({
@@ -212,7 +225,10 @@ async function main() {
     });
   }
 
-  console.log("✅ Demo data seeded successfully");
+  console.log("✅ Demo data seeded successfully!");
+  console.log("\n📋 Login credentials:");
+  console.log("  Admin:     sri@propel.dental  / Propel2024!");
+  console.log("  Sales Rep: alex@propel.dental / Sales2024!");
 }
 
 main().catch(e => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

@@ -1,13 +1,14 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+
+
 import { prisma } from "@/lib/db";
 import { STAGE_PROBABILITY } from "@/lib/utils";
 
-export async function GET() {
-  const session = await getServerSession(authOptions);
+export async function GET(req: NextRequest) {
+  const session = await getSession(req);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const user = session.user as any;
+  const user = session as any;
 
   const where = user.role === "ADMIN" ? {} :
     user.role === "PARTNER" ? { partner: { userId: user.id } } :

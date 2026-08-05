@@ -1,6 +1,7 @@
+import { useAuth } from "@/hooks/useAuth";
 "use client";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+
 import { DollarSign, TrendingUp, FileBarChart, Trophy, AlertCircle } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
 import { formatCurrency } from "@/lib/utils";
@@ -24,8 +25,9 @@ function KpiCard({ label, value, icon: Icon, color }: { label: string; value: st
 }
 
 export default function DashboardPage() {
-  const { data: session } = useSession();
-  const role = (session?.user as any)?.role ?? "";
+  const { user } = useAuth();
+  
+  const role = (user as any)?.role ?? "";
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
