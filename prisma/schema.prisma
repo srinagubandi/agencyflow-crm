@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SALES_REP
+  PARTNER
+}
+
+enum DealStage {
+  LEAD
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum CommissionType {
+  FIXED
+  PERCENTAGE
+}
+
+enum CommissionStatus {
+  Pending
+  Approved
+  Paid
+}
+
+model User {
+  id            String       @id @default(cuid())
+  name          String?
+  email         String?      @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role         @default(SALES_REP)
+  accounts      Account[]
+  sessions      Session[]
+  deals         Deal[]       @relation("SalesRepDeals")
+  activities    Activity[]
+  tasksAssigned Task[]       @relation("AssignedTasks")
+  tasksCreated  Task[]       @relation("CreatedTasks")
+  partner       Partner?     @relation("PartnerUser")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
+
+model Client {
+  id              String         @id @default(cuid())
+  name            String
+  address         String?
+  phone           String?
+  website         String?
+  linkedin        String?
+  instagram       String?
+  facebook        String?
+  twitter         String?
+  contacts        Contact[]
+  deals           Deal[]
+  revenueEntries  RevenueEntry[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Contact {
+  id        String  @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  role      String?
+  linkedin  String?
+  clientId  String
+  client    Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Partner {
+  id             String           @id @default(cuid())
+  name           String
+  email          String?          @unique
+  phone          String?
+  commissionType CommissionType   @default(PERCENTAGE)
+  commissionRate Float            @default(0)
+  userId         String?          @unique
+  user           User?            @relation("PartnerUser", fields: [userId], references: [id])
+  commissions    Commission[]
+  deals          Deal[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Deal {
+  id          String       @id @default(cuid())
+  name        String
+  value       Float        @default(0)
+  stage       DealStage    @default(LEAD)
+  probability Int          @default(10)
+  closeDate   DateTime?
+  notes       String?      @db.Text
+  clientId    String
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  salesRepId  String
+  salesRep    User         @relation("SalesRepDeals", fields: [salesRepId], references: [id])
+  partnerId   String?
+  partner     Partner?     @relation(fields: [partnerId], references: [id])
+  activities  Activity[]
+  tasks       Task[]
+  commissions Commission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  type      ActivityType @default(NOTE)
+  notes     String       @db.Text
+  dealId    String
+  deal      Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  createdAt DateTime     @default(now())
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?   @db.Text
+  priority    Priority  @default(MEDIUM)
+  completed   Boolean   @default(false)
+  dueDate     DateTime?
+  dealId      String?
+  deal        Deal?     @relation(fields: [dealId], references: [id])
+  assigneeId  String
+  assignee    User      @relation("AssignedTasks", fields: [assigneeId], references: [id])
+  createdById String
+  createdBy   User      @relation("CreatedTasks", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Commission {
+  id         String           @id @default(cuid())
+  amount     Float            @default(0)
+  status     CommissionStatus @default(Pending)
+  payoutDate DateTime?
+  notes      String?          @db.Text
+  dealId     String
+  deal       Deal             @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  partnerId  String
+  partner    Partner          @relation(fields: [partnerId], references: [id])
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model RevenueEntry {
+  id          String   @id @default(cuid())
+  month       Int
+  year        Int
+  amount      Float    @default(0)
+  isRecurring Boolean  @default(false)
+  clientId    String?
+  client      Client?  @relation(fields: [clientId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
