@@ -51,7 +51,7 @@ In your Railway service → **Variables**, add:
 | `NEXTAUTH_SECRET` | Run: `openssl rand -base64 32` |
 | `GOOGLE_CLIENT_ID` | From Step 1 |
 | `GOOGLE_CLIENT_SECRET` | From Step 1 |
-| `ADMIN_EMAIL` | `sri@propel.dental` |
+| `ADMIN_EMAIL` | `sri@healthscaledigital.com` |
 
 ### 2d. Run database migrations
 
@@ -124,7 +124,7 @@ npm run dev
 
 | Role | Access |
 |---|---|
-| **ADMIN** (`sri@propel.dental`) | Full access — all modules, delete, revenue editing |
+| **ADMIN** (`sri@healthscaledigital.com`) | Full access — all modules, delete, revenue editing |
 | **SALES_REP** | Deals, Clients, Commissions (view), Tasks |
 | **PARTNER** | Deals (own), Commissions (own) — read-only |
 
@@ -152,4 +152,4 @@ UPDATE "User" SET role = 'ADMIN' WHERE email = 'user@example.com';
 
 ---
 
-*Questions? Contact sri@propel.dental*
+*Questions? Contact sri@healthscaledigital.com*

@@ -3,7 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "sri@propel.dental";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as any,

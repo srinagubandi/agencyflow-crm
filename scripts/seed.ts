@@ -87,12 +87,12 @@ async function main() {
   });
 
   // We need a user for salesRepId — find or create a placeholder
-  let adminUser = await prisma.user.findFirst({ where: { email: process.env.ADMIN_EMAIL ?? "sri@propel.dental" } });
+  let adminUser = await prisma.user.findFirst({ where: { email: process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com" } });
   if (!adminUser) {
     adminUser = await prisma.user.create({
       data: {
         name: "Sri Nagubandi",
-        email: process.env.ADMIN_EMAIL ?? "sri@propel.dental",
+        email: process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com",
         role: "ADMIN",
       },
     });

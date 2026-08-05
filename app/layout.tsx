@@ -8,8 +8,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <title>AgencyFlow CRM — Propel Dental</title>
-        <meta name="description" content="Sales pipeline and commission management for Propel Dental" />
+        <title>AgencyFlow CRM — Health Scale Digital</title>
+        <meta name="description" content="Sales pipeline and commission management for Health Scale Digital" />
       </head>
       <body>
         <SessionProvider>

@@ -22,13 +22,13 @@
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 24 95% 53%;
+    --ring: 208 57% 41%;
     --radius: 0.5rem;
     --sidebar: 0 0% 100%;
     --sidebar-foreground: 222 47% 20%;
     --sidebar-border: 214 32% 91%;
-    --sidebar-accent: 24 100% 97%;
-    --sidebar-accent-foreground: 24 95% 40%;
+    --sidebar-accent: 208 60% 95%;
+    --sidebar-accent-foreground: 208 57% 35%;
   }
   .dark {
     --background: 222 47% 8%;
@@ -47,12 +47,12 @@
     --destructive-foreground: 0 0% 100%;
     --border: 217 33% 22%;
     --input: 217 33% 22%;
-    --ring: 24 95% 53%;
+    --ring: 208 57% 50%;
     --sidebar: 222 47% 9%;
     --sidebar-foreground: 210 40% 85%;
     --sidebar-border: 217 33% 22%;
     --sidebar-accent: 217 33% 17%;
-    --sidebar-accent-foreground: 24 95% 60%;
+    --sidebar-accent-foreground: 208 57% 65%;
   }
   * { @apply border-border box-border; }
   body { @apply bg-background text-foreground font-sans antialiased; }

@@ -7,7 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, L
 import { formatCurrency } from "@/lib/utils";
 
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const COLORS = ["#F47B20","#60a5fa","#22c55e","#a78bfa","#f59e0b","#f87171"];
+const COLORS = ["#2E6FA3","#60a5fa","#22c55e","#a78bfa","#f59e0b","#f87171"];
 
 export default function RevenuePage() {
   const { data: session } = useSession();
@@ -71,7 +71,7 @@ export default function RevenuePage() {
             <XAxis dataKey="month" tick={{fontSize:11}}/>
             <YAxis tickFormatter={v=>`$${(v/1000).toFixed(0)}k`} tick={{fontSize:11}}/>
             <Tooltip formatter={(v:number)=>formatCurrency(v)}/>
-            <Bar dataKey="total" fill="#F47B20" radius={[4,4,0,0]} name="Revenue"/>
+            <Bar dataKey="total" fill="#2E6FA3" radius={[4,4,0,0]} name="Revenue"/>
           </BarChart>
         </ResponsiveContainer>
       </div>

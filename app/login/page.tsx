@@ -16,10 +16,10 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="bg-card border border-border rounded-xl shadow-sm p-8 space-y-6">
           <div className="flex flex-col items-center gap-4">
-            <img src="/logo.png" alt="Propel Dental" className="h-20 w-auto object-contain" />
+            <img src="/logo.png" alt="Health Scale Digital" className="h-20 w-auto object-contain" />
             <div className="text-center">
               <h1 className="text-xl font-bold text-foreground">AgencyFlow CRM</h1>
-              <p className="text-sm text-muted-foreground mt-1">Propel Dental — Sales & Commission Management</p>
+              <p className="text-sm text-muted-foreground mt-1">Health Scale Digital — Sales & Commission Management</p>
             </div>
           </div>
 
@@ -37,7 +37,7 @@ export default function LoginPage() {
           </button>
 
           <p className="text-center text-xs text-muted-foreground">
-            Access restricted to authorized Propel Dental team members.
+            Access restricted to authorized Health Scale Digital team members.
           </p>
         </div>
       </div>

@@ -47,9 +47,9 @@ describe("Role-based access control", () => {
   });
 
   it("Admin email auto-promotion logic", () => {
-    const ADMIN_EMAIL = "sri@propel.dental";
+    const ADMIN_EMAIL = "sri@healthscaledigital.com";
     const shouldBeAdmin = (email: string) => email === ADMIN_EMAIL;
-    expect(shouldBeAdmin("sri@propel.dental")).toBe(true);
+    expect(shouldBeAdmin("sri@healthscaledigital.com")).toBe(true);
     expect(shouldBeAdmin("other@example.com")).toBe(false);
   });
 });

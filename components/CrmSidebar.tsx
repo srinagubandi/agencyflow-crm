@@ -33,11 +33,11 @@ export default function CrmSidebar() {
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
       {/* Logo */}
       <div className={`flex items-center gap-3 px-4 h-16 border-b border-sidebar-border shrink-0 ${collapsed?"justify-center":""}`}>
-        <img src="/logo.png" alt="Propel Dental" className="h-8 w-auto object-contain shrink-0" />
+        <img src="/logo.png" alt="Health Scale Digital" className="h-8 w-auto object-contain shrink-0" />
         {!collapsed && (
           <div>
             <p className="text-sm font-bold text-foreground leading-tight">AgencyFlow</p>
-            <p className="text-[10px] text-muted-foreground">Propel Dental CRM</p>
+            <p className="text-[10px] text-muted-foreground">Health Scale Digital CRM</p>
           </div>
         )}
         <button onClick={() => setCollapsed(c=>!c)} className="ml-auto p-1 rounded hover:bg-accent hidden lg:block">

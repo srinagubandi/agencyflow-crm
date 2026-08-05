@@ -47,7 +47,7 @@ export default function DashboardPage() {
         <p className="text-sm text-muted-foreground mt-1">Overview of your sales performance</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Total Revenue" value={formatCurrency(data?.totalRevenue??0)} icon={DollarSign} color="#F47B20" />
+        <KpiCard label="Total Revenue" value={formatCurrency(data?.totalRevenue??0)} icon={DollarSign} color="#2E6FA3" />
         <KpiCard label="Total Deals" value={data?.totalDeals??0} icon={FileBarChart} color="#60a5fa" />
         <KpiCard label="Won Deals" value={data?.wonDeals??0} icon={Trophy} color="#22c55e" />
         <KpiCard label="Weighted Pipeline" value={formatCurrency(data?.weightedPipeline??0)} icon={TrendingUp} color="#a78bfa" />

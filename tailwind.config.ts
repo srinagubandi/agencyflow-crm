@@ -12,13 +12,13 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#F47B20",
+          DEFAULT: "#2E6FA3",
           foreground: "#ffffff",
-          50: "#fff7ed",
-          100: "#ffedd5",
-          500: "#F47B20",
-          600: "#ea6c10",
-          700: "#c2570d",
+          50: "#eef5fb",
+          100: "#d6e8f5",
+          500: "#2E6FA3",
+          600: "#255e8a",
+          700: "#1c4d71",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
