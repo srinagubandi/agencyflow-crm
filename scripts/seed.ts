@@ -6,9 +6,27 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding demo data...");
 
-  // Admin user — email/password auth
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
+  // All admin users share one password from ADMIN_PASSWORD env var
+  const adminPassword = process.env.ADMIN_PASSWORD ?? "Propel2024!";
   const hashedPassword = await bcrypt.hash(adminPassword, 12);
+
+  // Seed all 4 admin users
+  const adminUsers = [
+    { email: "sri@propel.dental",                           name: "Sri Nagubandi" },
+    { email: "sri@healthscaledigital.com",                  name: "Sri Nagubandi" },
+    { email: "bharath.anantharaman@healthscaledigital.com", name: "Bharath Anantharaman" },
+    { email: "stephen.marino@healthscaledigital.com",       name: "Stephen Marino" },
+  ];
+  for (const u of adminUsers) {
+    const existing = await prisma.user.findFirst({ where: { email: u.email } });
+    if (!existing) {
+      await prisma.user.create({ data: { name: u.name, email: u.email, password: hashedPassword, role: "ADMIN" } });
+    } else {
+      await prisma.user.update({ where: { id: existing.id }, data: { password: hashedPassword, role: "ADMIN" } });
+    }
+    console.log(`✓ Admin user: ${u.email}`);
+  }
+
 
   // Demo clients
   const client1 = await prisma.client.upsert({
@@ -89,23 +107,9 @@ async function main() {
   });
 
   // We need a user for salesRepId — find or create a placeholder
-  let adminUser = await prisma.user.findFirst({ where: { email: process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com" } });
-  if (!adminUser) {
-    adminUser = await prisma.user.create({
-      data: {
-        name: "Sri Nagubandi",
-        email: process.env.ADMIN_EMAIL ?? "sri@healthscaledigital.com",
-        password: hashedPassword,
-        role: "ADMIN",
-      },
-    });
-  } else {
-    // Update password if user already exists
-    adminUser = await prisma.user.update({
-      where: { id: adminUser.id },
-      data: { password: hashedPassword, role: "ADMIN" },
-    });
-  }
+  // Use the first admin user as salesRepId for demo deals
+  const adminUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+  if (!adminUser) throw new Error("No admin user found — check seed order");
 
   // Demo deals
   const deal1 = await prisma.deal.upsert({
