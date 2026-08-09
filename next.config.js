@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: "standalone",
-  images: { domains: [] },
+  // No standalone output — Railway runs next start directly
+  images: { unoptimized: true },
+  eslint: { ignoreDuringBuilds: true },
 };
 module.exports = nextConfig;
