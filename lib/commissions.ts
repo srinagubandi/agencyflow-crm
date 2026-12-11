@@ -2,6 +2,7 @@ import { Partner } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { adminIds, notify, partnerUserId } from "@/lib/notify";
 import { formatCurrency } from "@/lib/utils";
+import { getStages } from "@/lib/stages";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -36,7 +37,8 @@ export async function onDealStageChange(dealId: string, before: string | null, a
   const deal = await prisma.deal.findUnique({ where: { id: dealId }, include: { partner: true } });
   if (!deal) return;
   if (actorId) {
-    const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+    const stages = await getStages();
+    const label = (s: string) => stages.find((x) => x.stage === s)?.label ?? s;
     await prisma.activity.create({
       data: { dealId, userId: actorId, type: "STAGE_CHANGE", notes: before ? `Moved from ${label(before)} to ${label(after)}` : `Created in ${label(after)}` },
     });

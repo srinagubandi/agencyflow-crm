@@ -3,6 +3,8 @@ import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { commissionUpdate } from "@/lib/validation";
 import { notify, partnerUserId } from "@/lib/notify";
 import { formatCurrency } from "@/lib/utils";
+import { audit, diff } from "@/lib/audit";
+import { notFound } from "@/lib/api";
 
 type Ctx = { params: { id: string } };
 
@@ -11,8 +13,11 @@ export const PUT = route<Ctx>(async (req, { params }) => {
   const user = await requireUser();
   requireRole(user, "ADMIN");
   const body = await parseBody(req, commissionUpdate);
-  const before = await prisma.commission.findUnique({ where: { id: params.id } });
+  const before = await prisma.commission.findUnique({ where: { id: params.id }, include: { partner: { select: { name: true } } } });
+  if (!before) throw notFound();
   const commission = await prisma.commission.update({ where: { id: params.id }, data: body });
+  const changes = diff(before, commission, Object.keys(body));
+  if (Object.keys(changes).length) await audit(user, "update", "Commission", commission.id, `Updated ${before.partner.name} commission (${formatCurrency(commission.amount)})`, changes);
   if (before && body.status && body.status !== before.status && body.status !== "Pending") {
     const uid = await partnerUserId(commission.partnerId);
     if (uid) {
@@ -29,6 +34,7 @@ export const PUT = route<Ctx>(async (req, { params }) => {
 export const DELETE = route<Ctx>(async (_req, { params }) => {
   const user = await requireUser();
   requireRole(user, "ADMIN");
-  await prisma.commission.delete({ where: { id: params.id } });
+  const gone = await prisma.commission.delete({ where: { id: params.id }, include: { partner: { select: { name: true } } } });
+  await audit(user, "delete", "Commission", gone.id, `Deleted ${gone.status.toLowerCase()} ${gone.partner.name} commission of ${formatCurrency(gone.amount)}`);
   return json({ success: true });
 });

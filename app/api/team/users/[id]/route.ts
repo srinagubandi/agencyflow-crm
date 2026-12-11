@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { HttpError, json, notFound, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { userUpdate } from "@/lib/validation";
+import { audit, diff } from "@/lib/audit";
 
 type Ctx = { params: { id: string } };
 
@@ -28,5 +29,7 @@ export const PUT = route<Ctx>(async (req, { params }) => {
     data: body,
     select: { id: true, name: true, email: true, role: true, active: true },
   });
+  const changes = diff(target, user, Object.keys(body));
+  if (Object.keys(changes).length) await audit(admin, "update", "User", user.id, `Changed ${user.name ?? user.email}: ${Object.keys(changes).join(", ")}`, changes);
   return json(user);
 });

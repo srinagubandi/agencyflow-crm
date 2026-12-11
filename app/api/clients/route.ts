@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { clientCreate } from "@/lib/validation";
+import { cleanCustomFields } from "@/lib/customFields";
+import { audit } from "@/lib/audit";
 
 export const GET = route(async () => {
   const user = await requireUser();
@@ -18,6 +20,8 @@ export const POST = route(async (req) => {
   const user = await requireUser();
   requireRole(user, "ADMIN", "SALES_REP");
   const body = await parseBody(req, clientCreate);
-  const client = await prisma.client.create({ data: body });
+  const customFields = await cleanCustomFields("CLIENT", body.customFields);
+  const client = await prisma.client.create({ data: { ...body, customFields: customFields as any } });
+  await audit(user, "create", "Client", client.id, `Created client ${client.name}`);
   return json(client, 201);
 });

@@ -61,28 +61,29 @@ enum CommissionStatus {
 }
 
 model User {
-  id            String       @id @default(cuid())
-  name          String?
-  email         String?      @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  role          Role         @default(SALES_REP)
-  active        Boolean      @default(true)
-  accounts      Account[]
-  invitesSent   Invite[]     @relation("InvitedBy")
-  resetTokens   PasswordResetToken[]
-  sessions      Session[]
-  deals         Deal[]       @relation("SalesRepDeals")
-  activities    Activity[]
-  notifications Notification[]
-  leadsSubmitted Lead[]      @relation("LeadSubmitter")
-  leadsReviewed  Lead[]      @relation("LeadReviewer")
-  tasksAssigned Task[]       @relation("AssignedTasks")
-  tasksCreated  Task[]       @relation("CreatedTasks")
-  partner       Partner?     @relation("PartnerUser")
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id             String               @id @default(cuid())
+  name           String?
+  email          String?              @unique
+  emailVerified  DateTime?
+  image          String?
+  password       String?
+  role           Role                 @default(SALES_REP)
+  active         Boolean              @default(true)
+  accounts       Account[]
+  invitesSent    Invite[]             @relation("InvitedBy")
+  resetTokens    PasswordResetToken[]
+  sessions       Session[]
+  deals          Deal[]               @relation("SalesRepDeals")
+  activities     Activity[]
+  notifications  Notification[]
+  leadsSubmitted Lead[]               @relation("LeadSubmitter")
+  leadsReviewed  Lead[]               @relation("LeadReviewer")
+  tasksAssigned  Task[]               @relation("AssignedTasks")
+  tasksCreated   Task[]               @relation("CreatedTasks")
+  partner        Partner?             @relation("PartnerUser")
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  auditEntries   AuditLog[]           @relation("AuditActor")
 }
 
 model Account {
@@ -99,6 +100,7 @@ model Account {
   id_token          String? @db.Text
   session_state     String?
   user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([provider, providerAccountId])
 }
 
@@ -114,83 +116,90 @@ model VerificationToken {
   identifier String
   token      String   @unique
   expires    DateTime
+
   @@unique([identifier, token])
 }
 
 model Client {
-  id              String         @id @default(cuid())
-  name            String
-  address         String?
-  phone           String?
-  website         String?
-  linkedin        String?
-  instagram       String?
-  facebook        String?
-  twitter         String?
-  contacts        Contact[]
-  deals           Deal[]
-  revenueEntries  RevenueEntry[]
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id             String         @id @default(cuid())
+  name           String
+  address        String?
+  phone          String?
+  website        String?
+  linkedin       String?
+  instagram      String?
+  facebook       String?
+  twitter        String?
+  contacts       Contact[]
+  deals          Deal[]
+  revenueEntries RevenueEntry[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  /// Values for this agency's custom fields, keyed by CustomField.key.
+  customFields   Json           @default("{}")
 }
 
 model Contact {
-  id        String  @id @default(cuid())
-  name      String
-  email     String?
-  phone     String?
-  role      String?
-  linkedin  String?
-  clientId  String
-  client    Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  name         String
+  email        String?
+  phone        String?
+  role         String?
+  linkedin     String?
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  /// Values for this agency's custom fields, keyed by CustomField.key.
+  customFields Json     @default("{}")
 }
 
 model Partner {
-  id             String           @id @default(cuid())
-  name           String
-  email          String?          @unique
-  phone          String?
-  commissionType CommissionType   @default(PERCENTAGE)
-  commissionRate Float            @default(0)
+  id                String            @id @default(cuid())
+  name              String
+  email             String?           @unique
+  phone             String?
+  commissionType    CommissionType    @default(PERCENTAGE)
+  commissionRate    Float             @default(0)
   /// When a commission is earned: deal won, lead accepted, or monthly on client revenue.
   commissionTrigger CommissionTrigger @default(DEAL_WON)
   /// For RECURRING: how many months after the deal is won commissions keep coming (null = no limit).
-  recurringMonths Int?
-  leads          Lead[]
-  userId         String?          @unique
-  user           User?            @relation("PartnerUser", fields: [userId], references: [id])
-  commissions    Commission[]
-  deals          Deal[]
-  invites        Invite[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  recurringMonths   Int?
+  leads             Lead[]
+  userId            String?           @unique
+  user              User?             @relation("PartnerUser", fields: [userId], references: [id])
+  commissions       Commission[]
+  deals             Deal[]
+  invites           Invite[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model Deal {
-  id          String       @id @default(cuid())
-  name        String
-  value       Float        @default(0)
-  stage       DealStage    @default(LEAD)
-  probability Int          @default(10)
-  closeDate   DateTime?
-  wonAt       DateTime?
-  lostAt      DateTime?
+  id           String       @id @default(cuid())
+  name         String
+  value        Float        @default(0)
+  stage        DealStage    @default(LEAD)
+  probability  Int          @default(10)
+  closeDate    DateTime?
+  wonAt        DateTime?
+  lostAt       DateTime?
   /// Monthly retainer this deal brings in once won (used to fill monthly revenue).
   monthlyValue Float?
-  lead        Lead?
-  notes       String?      @db.Text
-  clientId    String
-  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  salesRepId  String
-  salesRep    User         @relation("SalesRepDeals", fields: [salesRepId], references: [id])
-  partnerId   String?
-  partner     Partner?     @relation(fields: [partnerId], references: [id])
-  activities  Activity[]
-  tasks       Task[]
-  commissions Commission[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  lead         Lead?
+  notes        String?      @db.Text
+  clientId     String
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  salesRepId   String
+  salesRep     User         @relation("SalesRepDeals", fields: [salesRepId], references: [id])
+  partnerId    String?
+  partner      Partner?     @relation(fields: [partnerId], references: [id])
+  activities   Activity[]
+  tasks        Task[]
+  commissions  Commission[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  /// Values for this agency's custom fields, keyed by CustomField.key.
+  customFields Json         @default("{}")
 }
 
 model Activity {
@@ -251,10 +260,12 @@ model RevenueEntry {
 
 /// One row (id = "app"): this copy's agency name and logo.
 model AppSettings {
-  id         String   @id @default("app")
-  agencyName String   @default("CRM")
-  logoData   String?  @db.Text
-  updatedAt  DateTime @updatedAt
+  id          String   @id @default("app")
+  agencyName  String   @default("CRM")
+  logoData    String?  @db.Text
+  /// Per-stage label, default probability and whether it is used: { "QUALIFIED": { "label": "Discovery", "probability": 30, "hidden": false }, ... }
+  stageConfig Json?
+  updatedAt   DateTime @updatedAt
 }
 
 model Invite {
@@ -271,6 +282,7 @@ model Invite {
   invitedById String
   invitedBy   User      @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
   createdAt   DateTime  @default(now())
+
   @@index([email])
 }
 
@@ -307,6 +319,7 @@ model Lead {
   reviewedAt    DateTime?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
+
   @@index([partnerId])
   @@index([status])
 }
@@ -322,5 +335,54 @@ model Notification {
   dedupeKey String?   @unique
   readAt    DateTime?
   createdAt DateTime  @default(now())
+
   @@index([userId, readAt])
+}
+
+enum CustomFieldEntity {
+  CLIENT
+  CONTACT
+  DEAL
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  CHECKBOX
+}
+
+/// An extra field an agency adds to clients, contacts or deals.
+model CustomField {
+  id        String            @id @default(cuid())
+  entity    CustomFieldEntity
+  key       String
+  label     String
+  type      CustomFieldType   @default(TEXT)
+  options   String[]          @default([])
+  required  Boolean           @default(false)
+  position  Int               @default(0)
+  archived  Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([entity, key])
+}
+
+/// Who changed what, and when. Written by the app; never edited.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String?
+  action    String
+  entity    String
+  entityId  String?
+  summary   String
+  changes   Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
 }

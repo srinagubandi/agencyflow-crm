@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { revenueUpsert } from "@/lib/validation";
 import { onRevenueSaved } from "@/lib/commissions";
@@ -32,5 +33,6 @@ export const POST = route(async (req) => {
         });
   });
   await onRevenueSaved(entry);
+  await audit(user, "save", "Revenue", entry.id, `Set ${entry.year}-${String(entry.month).padStart(2, "0")} revenue${clientId ? " for a client" : ""} to ${entry.amount}`);
   return json(entry);
 });

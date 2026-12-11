@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
-import { STAGE_PROBABILITY } from "@/lib/utils";
-import { dealScope, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { cleanCustomFields } from "@/lib/customFields";
+import { getStages } from "@/lib/stages";
+import { audit } from "@/lib/audit";
+import { dealScope, HttpError, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { dealCreate } from "@/lib/validation";
 import { onDealStageChange } from "@/lib/commissions";
 
@@ -15,6 +17,10 @@ export const GET = route(async () => {
     },
     orderBy: { createdAt: "desc" },
   });
+  if (user.role === "PARTNER") {
+    // Same rule as the deal page: partners don't get the agency's internal notes or fields.
+    return json(deals.map(({ notes, customFields, ...d }) => d));
+  }
   return json(deals);
 });
 
@@ -22,12 +28,16 @@ export const POST = route(async (req) => {
   const user = await requireUser();
   requireRole(user, "ADMIN", "SALES_REP");
   const body = await parseBody(req, dealCreate);
+  const stage = (await getStages()).find((s) => s.stage === body.stage)!;
+  if (stage.hidden) throw new HttpError(400, `The ${stage.label} stage is turned off`);
+  const customFields = await cleanCustomFields("DEAL", body.customFields);
   const deal = await prisma.deal.create({
     data: {
       name: body.name,
       value: body.value,
       stage: body.stage,
-      probability: STAGE_PROBABILITY[body.stage] ?? 10,
+      probability: stage.probability,
+      customFields: customFields as any,
       closeDate: body.closeDate ?? null,
       notes: body.notes ?? null,
       clientId: body.clientId,
@@ -39,5 +49,6 @@ export const POST = route(async (req) => {
     include: { client: { select: { id: true, name: true } }, salesRep: { select: { id: true, name: true } } },
   });
   await onDealStageChange(deal.id, null, deal.stage, user.id);
+  await audit(user, "create", "Deal", deal.id, `Created deal ${deal.name} (${deal.client.name})`, { value: deal.value, stage: deal.stage, salesRep: deal.salesRep.name });
   return json(deal, 201);
 });

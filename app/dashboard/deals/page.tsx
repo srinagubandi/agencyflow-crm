@@ -5,7 +5,9 @@ import { useSession } from "next-auth/react";
 import { Plus, LayoutGrid, List, Search, X, Calendar, ChevronDown, Download } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { formatCurrency, DEAL_STAGES, type DealStage, STAGE_PROBABILITY } from "@/lib/utils";
+import { formatCurrency, type DealStage } from "@/lib/utils";
+import { useCrmConfig } from "@/lib/useCrmConfig";
+import { CustomFieldInputs } from "@/components/CustomFieldInputs";
 
 const STAGE_COLORS: Record<DealStage,string> = {
   LEAD:"bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -21,6 +23,8 @@ const STAGE_BORDER: Record<DealStage,string> = {
 };
 
 function DealModal({ deal, clients, users, partners, role, userId, onClose, onSaved }: any) {
+  const { stages } = useCrmConfig();
+  const [custom, setCustom] = useState<Record<string, any>>(deal?.customFields ?? {});
   const [form, setForm] = useState({
     name: deal?.name??"", value: deal?.value??0, stage: deal?.stage??"LEAD",
     closeDate: deal?.closeDate ? format(new Date(deal.closeDate),"yyyy-MM-dd") : "",
@@ -33,10 +37,10 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
     e.preventDefault(); setSaving(true);
     const url = deal ? `/api/deals/${deal.id}` : "/api/deals";
     const method = deal ? "PUT" : "POST";
-    const r = await fetch(url, { method, headers:{"Content-Type":"application/json"}, body:JSON.stringify({...form, partnerId: form.partnerId||null}) });
+    const r = await fetch(url, { method, headers:{"Content-Type":"application/json"}, body:JSON.stringify({...form, partnerId: form.partnerId||null, customFields: custom}) });
     setSaving(false);
     if (r.ok) { toast.success(deal?"Deal updated":"Deal created"); onSaved(); onClose(); }
-    else toast.error("Failed to save deal");
+    else toast.error((await r.json().catch(()=>null))?.error ?? "Failed to save deal");
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -53,7 +57,7 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
               <input type="number" min="0" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.value} onChange={e=>setForm(f=>({...f,value:e.target.value}))} /></div>
             <div><label className="text-xs font-medium text-muted-foreground">Stage</label>
               <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.stage} onChange={e=>setForm(f=>({...f,stage:e.target.value}))}>
-                {DEAL_STAGES.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+                {stages.filter(s=>!s.hidden||s.stage===deal?.stage).map(s=><option key={s.stage} value={s.stage}>{s.label}</option>)}</select></div>
           </div>
           <div><label className="text-xs font-medium text-muted-foreground" htmlFor="deal-monthly">Monthly retainer ($, optional)</label>
             <input id="deal-monthly" type="number" min="0" step="0.01" placeholder="e.g. 2500" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.monthlyValue} onChange={e=>setForm(f=>({...f,monthlyValue:e.target.value}))} />
@@ -71,6 +75,7 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
           <div><label className="text-xs font-medium text-muted-foreground">Partner (optional)</label>
             <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.partnerId} onChange={e=>setForm(f=>({...f,partnerId:e.target.value}))}>
               <option value="">None</option>{partners.map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <CustomFieldInputs entity="DEAL" values={custom} onChange={setCustom} />
           <div><label className="text-xs font-medium text-muted-foreground">Notes</label>
             <textarea rows={3} className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring resize-none" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} /></div>
           <div className="flex gap-2 justify-end pt-2">
@@ -86,6 +91,7 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
 export default function DealsPage() {
   const { data: session } = useSession();
   const role = (session?.user as any)?.role ?? "SALES_REP";
+  const { stages, stageLabel } = useCrmConfig();
   const userId = (session?.user as any)?.id ?? "";
   const [deals, setDeals] = useState<any[]>([]);
   const [clients, setClients] = useState<any[]>([]);
@@ -118,7 +124,7 @@ export default function DealsPage() {
     const id = e.dataTransfer.getData("dealId");
     if (!id) return;
     const r = await fetch(`/api/deals/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({stage}) });
-    if (!r.ok) toast.error("Could not move deal");
+    if (!r.ok) toast.error((await r.json().catch(()=>null))?.error ?? "Could not move deal");
     load();
   };
 
@@ -157,15 +163,17 @@ export default function DealsPage() {
 
       {view==="kanban" ? (
         <div className="flex gap-3 overflow-x-auto pb-4">
-          {DEAL_STAGES.map(stage => {
+          {stages.map(({ stage: st, label, probability, hidden }) => {
+            const stage = st as DealStage;
             const sd = filtered.filter(d=>d.stage===stage);
+            if (hidden && sd.length===0) return null;
             return (
               <div key={stage} className={`flex-shrink-0 w-64 bg-muted/40 rounded-xl border-t-2 ${STAGE_BORDER[stage]}`}
                 onDragOver={e=>e.preventDefault()} onDrop={e=>handleDrop(e,stage)}>
                 <div className="p-3 flex items-center justify-between">
-                  <div><p className="text-xs font-semibold text-foreground">{stage}</p>
+                  <div><p className="text-xs font-semibold text-foreground">{label}</p>
                     <p className="text-xs text-muted-foreground">{sd.length} · {formatCurrency(sd.reduce((s,d)=>s+d.value,0))}</p></div>
-                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-background border border-border text-muted-foreground">{STAGE_PROBABILITY[stage]}%</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-background border border-border text-muted-foreground">{probability}%</span>
                 </div>
                 <div className="p-2 space-y-2 min-h-[80px]">
                   {sd.map(d=>(
@@ -200,7 +208,7 @@ export default function DealsPage() {
                   <td className="px-4 py-3 font-medium text-foreground">{role!=="PARTNER" ? <Link href={`/dashboard/deals/${d.id}`} className="hover:text-primary hover:underline">{d.name}</Link> : d.name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{d.client?.name??"-"}</td>
                   <td className="px-4 py-3 font-semibold text-foreground">{formatCurrency(d.value)}</td>
-                  <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STAGE_COLORS[d.stage as DealStage]}`}>{d.stage}</span></td>
+                  <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STAGE_COLORS[d.stage as DealStage]}`}>{stageLabel(d.stage)}</span></td>
                   <td className="px-4 py-3 text-muted-foreground">{d.probability}%</td>
                   <td className="px-4 py-3 text-muted-foreground">{d.closeDate?format(new Date(d.closeDate),"MMM d, yyyy"):"-"}</td>
                   <td className="px-4 py-3">

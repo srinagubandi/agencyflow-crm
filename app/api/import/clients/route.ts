@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { importClientRow, importClients } from "@/lib/validation";
 
@@ -103,5 +104,6 @@ export const POST = route(async (req) => {
       }
     }
   }, { timeout: 60_000 });
+  await audit(user, "import", "Client", null, `Imported clients from CSV: ${summary.create} new, ${summary.addContact} contacts added, ${summary.skip} skipped, ${summary.error} errors`);
   return json({ dryRun: false, summary, outcomes });
 });

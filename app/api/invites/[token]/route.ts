@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { HttpError, json, parseBody, route } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 import { hashToken } from "@/lib/tokens";
@@ -45,5 +46,6 @@ export const POST = route<Ctx>(async (req, { params }) => {
     }
     return created;
   });
+  await audit({ id: user.id, name: body.name }, "join", "User", user.id, `${user.email} accepted their invite (${user.role.toLowerCase().replace("_", " ")})`);
   return json(user, 201);
 });

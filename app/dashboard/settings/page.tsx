@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { BrandMark, refreshBranding } from "@/components/Branding";
 import { errorText } from "@/components/AuthCard";
+import StageSettings from "@/components/StageSettings";
+import CustomFieldSettings from "@/components/CustomFieldSettings";
 
 const MAX_BYTES = 500 * 1024;
 
@@ -47,8 +49,8 @@ function SettingsPage() {
 
   const input = "mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring";
   return (
-    <div className="space-y-5 max-w-xl">
-      <div><h1 className="text-2xl font-bold text-foreground">Settings</h1><p className="text-sm text-muted-foreground mt-0.5">Your agency's name and logo, shown on the sign-in page and across the app</p></div>
+    <div className="space-y-5 max-w-2xl">
+      <div><h1 className="text-2xl font-bold text-foreground">Settings</h1><p className="text-sm text-muted-foreground mt-0.5">Your agency's name and logo, pipeline stages and custom fields</p></div>
       {welcome && (
         <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 text-sm text-foreground">
           Your CRM is ready. Add your logo here, then <Link href="/dashboard/team" className="text-primary font-medium hover:underline">invite your team and partners</Link>.
@@ -71,6 +73,8 @@ function SettingsPage() {
         </div>
         <button disabled={saving} className="h-9 px-4 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-60">{saving ? "Saving…" : "Save settings"}</button>
       </form>
+      <StageSettings />
+      <CustomFieldSettings />
     </div>
   );
 }
