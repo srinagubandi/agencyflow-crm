@@ -27,6 +27,8 @@ enum ActivityType {
   EMAIL
   MEETING
   NOTE
+  /// Logged by the app when a deal moves between stages.
+  STAGE_CHANGE
 }
 
 enum Priority {
@@ -173,6 +175,9 @@ model Deal {
   probability Int          @default(10)
   closeDate   DateTime?
   wonAt       DateTime?
+  lostAt      DateTime?
+  /// Monthly retainer this deal brings in once won (used to fill monthly revenue).
+  monthlyValue Float?
   lead        Lead?
   notes       String?      @db.Text
   clientId    String

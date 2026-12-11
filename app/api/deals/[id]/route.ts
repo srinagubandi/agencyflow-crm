@@ -19,6 +19,11 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     },
   });
   if (!deal) throw notFound();
+  if (user.role === "PARTNER") {
+    // Partners see where their referral stands, not the agency's internal notes, activity or tasks.
+    const { notes, activities, tasks, probability, salesRep, ...rest } = deal;
+    return json({ ...rest, salesRep: { name: salesRep.name } });
+  }
   return json(deal);
 });
 
@@ -33,7 +38,7 @@ export const PUT = route<Ctx>(async (req, { params }) => {
   // Only admins may reassign a deal to another rep; a rep's own id is ignored.
   if (user.role === "ADMIN" && salesRepId) data.salesRepId = salesRepId;
   const deal = await prisma.deal.update({ where: { id: params.id }, data });
-  if (body.stage && body.stage !== before.stage) await onDealStageChange(deal.id, before.stage, body.stage);
+  if (body.stage && body.stage !== before.stage) await onDealStageChange(deal.id, before.stage, body.stage, user.id);
   else if (deal.stage === "WON" && (deal.value !== before.value || deal.partnerId !== before.partnerId)) await syncWonCommission(deal.id);
   return json(deal);
 });

@@ -7,7 +7,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import {
   LayoutDashboard, TrendingUp, Users, Handshake,
   DollarSign, CheckSquare, BarChart2, LogOut,
-  Menu, X, Sun, Moon, ChevronRight, Inbox, UserCog, Settings, UserCircle
+  Menu, X, Sun, Moon, ChevronRight, Inbox, UserCog, Settings, UserCircle, PieChart
 } from "lucide-react";
 import { BrandMark, useBranding } from "@/components/Branding";
 
@@ -19,6 +19,7 @@ const NAV = [
   { href:"/dashboard/partners",    label:"Partners",    icon:Handshake,       roles:["ADMIN"] },
   { href:"/dashboard/commissions", label:"Commissions", icon:DollarSign,      roles:["ADMIN","SALES_REP","PARTNER"] },
   { href:"/dashboard/tasks",       label:"Tasks",       icon:CheckSquare,     roles:["ADMIN","SALES_REP"] },
+  { href:"/dashboard/reports",     label:"Reports",     icon:PieChart,        roles:["ADMIN","SALES_REP"] },
   { href:"/dashboard/revenue",     label:"Revenue",     icon:BarChart2,       roles:["ADMIN"] },
   { href:"/dashboard/team",        label:"Team",        icon:UserCog,         roles:["ADMIN"] },
   { href:"/dashboard/settings",    label:"Settings",    icon:Settings,        roles:["ADMIN"] },

@@ -21,12 +21,16 @@ export const POST = route(async (req) => {
   requireRole(user, "ADMIN");
   const body = await parseBody(req, revenueUpsert);
   const clientId = body.clientId ?? null;
-  const existing = await prisma.revenueEntry.findFirst({ where: { year: body.year, month: body.month, clientId } });
-  const entry = existing
-    ? await prisma.revenueEntry.update({ where: { id: existing.id }, data: { amount: body.amount } })
-    : await prisma.revenueEntry.create({
-        data: { year: body.year, month: body.month, amount: body.amount, clientId, isRecurring: body.isRecurring ?? !!clientId },
-      });
+  // Same lock as the retainer fill, so one client-month never gets two rows.
+  const entry = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('revenue-retainers'))`;
+    const existing = await tx.revenueEntry.findFirst({ where: { year: body.year, month: body.month, clientId } });
+    return existing
+      ? tx.revenueEntry.update({ where: { id: existing.id }, data: { amount: body.amount } })
+      : tx.revenueEntry.create({
+          data: { year: body.year, month: body.month, amount: body.amount, clientId, isRecurring: body.isRecurring ?? !!clientId },
+        });
+  });
   await onRevenueSaved(entry);
   return json(entry);
 });
