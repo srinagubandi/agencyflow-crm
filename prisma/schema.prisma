@@ -54,7 +54,10 @@ model User {
   image         String?
   password      String?
   role          Role         @default(SALES_REP)
+  active        Boolean      @default(true)
   accounts      Account[]
+  invitesSent   Invite[]     @relation("InvitedBy")
+  resetTokens   PasswordResetToken[]
   sessions      Session[]
   deals         Deal[]       @relation("SalesRepDeals")
   activities    Activity[]
@@ -137,6 +140,7 @@ model Partner {
   user           User?            @relation("PartnerUser", fields: [userId], references: [id])
   commissions    Commission[]
   deals          Deal[]
+  invites        Invite[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 }
@@ -214,4 +218,39 @@ model RevenueEntry {
   client      Client?  @relation(fields: [clientId], references: [id])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// One row (id = "app"): this copy's agency name and logo.
+model AppSettings {
+  id         String   @id @default("app")
+  agencyName String   @default("CRM")
+  logoData   String?  @db.Text
+  updatedAt  DateTime @updatedAt
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  email       String
+  name        String?
+  role        Role      @default(SALES_REP)
+  partnerId   String?
+  partner     Partner?  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  invitedById String
+  invitedBy   User      @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  @@index([email])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 }

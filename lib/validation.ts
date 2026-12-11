@@ -114,3 +114,52 @@ export const revenueUpsert = z.object({
   clientId: optId(),
   isRecurring: z.boolean().optional(),
 });
+
+export const password = () => z.string().min(10, "Use at least 10 characters").max(200);
+export const email = () => z.string().trim().toLowerCase().email().max(200);
+export const ROLE = z.enum(["ADMIN", "SALES_REP", "PARTNER"]);
+
+export const setupInput = z.object({
+  agencyName: reqStr(100),
+  name: reqStr(100),
+  email: email(),
+  password: password(),
+});
+
+const LOGO_MAX_CHARS = 700_000; // ~500 KB image as base64
+export const settingsUpdate = z.object({
+  agencyName: reqStr(100).optional(),
+  logoData: z
+    .string()
+    .max(LOGO_MAX_CHARS, "Logo must be under 500 KB")
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, "Logo must be a PNG, JPEG or WebP image")
+    .nullable()
+    .optional(),
+});
+
+export const inviteCreate = z
+  .object({
+    email: email(),
+    name: optStr(100),
+    role: ROLE,
+    partnerId: optId(),
+    partnerName: optStr(200),
+  })
+  .refine((v) => v.role !== "PARTNER" || !!v.partnerId || !!v.partnerName, {
+    message: "Pick an existing partner or enter a partner company name",
+    path: ["partnerId"],
+  });
+
+export const inviteAccept = z.object({ name: reqStr(100), password: password() });
+
+export const userUpdate = z.object({
+  name: reqStr(100).optional(),
+  role: z.enum(["ADMIN", "SALES_REP"]).optional(),
+  active: z.boolean().optional(),
+});
+
+export const forgotInput = z.object({ email: email() });
+export const resetInput = z.object({ token: z.string().min(10).max(200), password: password() });
+export const accountUpdate = z
+  .object({ name: reqStr(100).optional(), currentPassword: z.string().max(200).optional(), newPassword: password().optional() })
+  .refine((v) => !v.newPassword || !!v.currentPassword, { message: "Enter your current password", path: ["currentPassword"] });
