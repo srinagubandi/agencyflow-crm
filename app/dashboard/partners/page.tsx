@@ -4,13 +4,13 @@ import { Plus, X, Phone, Mail, Percent, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 
 function PartnerModal({ partner, onClose, onSaved }: any) {
-  const [form, setForm] = useState({ name:partner?.name??"", email:partner?.email??"", phone:partner?.phone??"", commissionType:partner?.commissionType??"PERCENTAGE", commissionRate:partner?.commissionRate??10 });
+  const [form, setForm] = useState({ name:partner?.name??"", email:partner?.email??"", phone:partner?.phone??"", commissionType:partner?.commissionType??"PERCENTAGE", commissionRate:partner?.commissionRate??10, commissionTrigger:partner?.commissionTrigger??"DEAL_WON", recurringMonths:partner?.recurringMonths??"" });
   const [saving, setSaving] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true);
     const r = await fetch(partner?`/api/partners/${partner.id}`:"/api/partners", { method:partner?"PUT":"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...form,commissionRate:Number(form.commissionRate)}) });
     setSaving(false);
-    if (r.ok) { toast.success(partner?"Partner updated":"Partner created"); onSaved(); onClose(); } else toast.error("Failed");
+    if (r.ok) { toast.success(partner?"Partner updated":"Partner created"); onSaved(); onClose(); } else toast.error((await r.json().catch(()=>null))?.issues?.[0]?.message ?? "Failed");
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -30,6 +30,15 @@ function PartnerModal({ partner, onClose, onSaved }: any) {
             <div><label className="text-xs font-medium text-muted-foreground">Rate {form.commissionType==="PERCENTAGE"?"(%)":"($)"}</label>
               <input type="number" min="0" step="0.01" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionRate} onChange={e=>setForm(f=>({...f,commissionRate:e.target.value}))}/></div>
           </div>
+          <div><label className="text-xs font-medium text-muted-foreground">Commission earned</label>
+            <select aria-label="Commission earned" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionTrigger} onChange={e=>setForm(f=>({...f,commissionTrigger:e.target.value}))}>
+              <option value="DEAL_WON">When a referred deal is won (rate applies to the deal value)</option>
+              <option value="RECURRING">Every month, on the client's revenue</option>
+              <option value="LEAD_ACCEPTED">When a lead is accepted (flat fee)</option>
+            </select></div>
+          {form.commissionTrigger==="RECURRING" && <div><label className="text-xs font-medium text-muted-foreground">For how many months (blank = no limit)</label>
+            <input aria-label="Months" type="number" min="1" max="120" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.recurringMonths} onChange={e=>setForm(f=>({...f,recurringMonths:e.target.value}))}/></div>}
+          {form.commissionTrigger==="LEAD_ACCEPTED" && form.commissionType==="PERCENTAGE" && <p className="text-xs text-amber-600">A lead has no value yet when it's accepted, so set the type to Fixed and enter the fee.</p>}
           <div className="flex gap-2 justify-end pt-2">
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm border border-border hover:bg-accent">Cancel</button>
             <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg text-sm bg-primary text-white font-semibold hover:bg-primary/90 disabled:opacity-50">{saving?"Saving...":partner?"Update":"Create"}</button>
@@ -73,6 +82,11 @@ export default function PartnersPage() {
               <span className="text-sm font-bold text-foreground flex items-center gap-0.5">
                 {p.commissionType==="PERCENTAGE"?<Percent className="w-3 h-3"/>:<DollarSign className="w-3 h-3"/>}{p.commissionRate}
               </span>
+              <span className="text-xs text-muted-foreground">{p.commissionTrigger==="RECURRING"?`monthly${p.recurringMonths?` × ${p.recurringMonths}`:""}`:p.commissionTrigger==="LEAD_ACCEPTED"?"per accepted lead":"per won deal"}</span>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">{p.userId?"Has a login":"No login yet (invite from Team)"}</span>
+              <a href={`/api/commissions/statement?partnerId=${p.id}`} className="text-primary hover:underline">Statement (CSV)</a>
             </div>
           </div>
         ))}

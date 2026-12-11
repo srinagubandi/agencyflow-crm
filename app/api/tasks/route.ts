@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { assertStaffUser, findScopedDeal, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { taskCreate } from "@/lib/validation";
+import { notify } from "@/lib/notify";
 
 export const GET = route(async () => {
   const user = await requireUser();
@@ -36,5 +37,8 @@ export const POST = route(async (req) => {
     },
     include: { assignee: { select: { id: true, name: true } } },
   });
+  if (assigneeId !== user.id) {
+    await notify([assigneeId], { title: `New task from ${user.name ?? "a teammate"}: ${task.title}`, link: "/dashboard/tasks", email: true });
+  }
   return json(task, 201);
 });

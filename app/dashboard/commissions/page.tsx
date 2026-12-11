@@ -84,6 +84,7 @@ export default function CommissionsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-bold text-foreground">Commissions</h1><p className="text-sm text-muted-foreground mt-0.5">Track partner commission payouts</p></div>
+        {role==="PARTNER"&&<a href="/api/commissions/statement" className="flex items-center h-8 px-3 border border-border rounded-lg text-sm font-medium hover:bg-accent">Download statement (CSV)</a>}
         {role!=="PARTNER"&&<button onClick={()=>{setEditComm(null);setShowModal(true);}} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 active:scale-[0.98] transition-all"><Plus className="w-4 h-4"/>New Commission</button>}
       </div>
       <div className="grid grid-cols-3 gap-4">

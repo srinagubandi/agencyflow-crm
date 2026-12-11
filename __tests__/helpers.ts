@@ -32,6 +32,8 @@ export async function call(handler: Function, opts: Opts = {}) {
 
 export async function resetData() {
   await prisma.$transaction([
+    prisma.notification.deleteMany(),
+    prisma.lead.deleteMany(),
     prisma.passwordResetToken.deleteMany(),
     prisma.invite.deleteMany(),
     prisma.appSettings.deleteMany(),

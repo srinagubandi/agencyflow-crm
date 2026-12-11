@@ -72,6 +72,8 @@ export function route<C = any>(fn: Handler<C>): Handler<C> {
     try {
       return await fn(req, ctx);
     } catch (err) {
+      // Let Next.js's own control-flow errors through (e.g. its build-time "this route is dynamic" signal).
+      if ((err as any)?.digest === "DYNAMIC_SERVER_USAGE") throw err;
       if (err instanceof HttpError) {
         return NextResponse.json({ error: err.message }, { status: err.status });
       }

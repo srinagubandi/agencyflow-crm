@@ -65,11 +65,15 @@ export const dealUpdate = z.object({
 
 export const activityCreate = z.object({ dealId: reqId(), type: ACTIVITY_TYPE.default("NOTE"), notes: reqStr(10000) });
 
+export const COMMISSION_TRIGGER = z.enum(["DEAL_WON", "LEAD_ACCEPTED", "RECURRING"]);
+const emptyToNullNum = (v: unknown) => (v === "" || v === undefined ? (v === "" ? null : undefined) : v);
 const partnerFields = {
   email: optEmail(),
   phone: optStr(50),
   commissionType: COMMISSION_TYPE.optional(),
   commissionRate: money().optional(),
+  commissionTrigger: COMMISSION_TRIGGER.optional(),
+  recurringMonths: z.preprocess(emptyToNullNum, z.coerce.number().int().min(1).max(120).nullable().optional()),
 };
 export const partnerCreate = z.object({ name: reqStr(), ...partnerFields });
 export const partnerUpdate = z.object({ name: reqStr().optional(), ...partnerFields });
@@ -163,3 +167,26 @@ export const resetInput = z.object({ token: z.string().min(10).max(200), passwor
 export const accountUpdate = z
   .object({ name: reqStr(100).optional(), currentPassword: z.string().max(200).optional(), newPassword: password().optional() })
   .refine((v) => !v.newPassword || !!v.currentPassword, { message: "Enter your current password", path: ["currentPassword"] });
+
+export const leadCreate = z.object({
+  companyName: reqStr(200),
+  contactName: optStr(200),
+  email: optEmail(),
+  phone: optStr(50),
+  website: optStr(),
+  notes: optText(),
+  partnerId: optId(), // admins entering a lead on a partner's behalf
+});
+
+export const leadDecision = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("accept"),
+    salesRepId: optId(),
+    clientId: optId(), // attach to an existing client instead of creating one
+    dealName: optStr(200),
+    value: money().optional(),
+  }),
+  z.object({ action: z.literal("reject"), reason: reqStr(500) }),
+]);
+
+export const notificationsRead = z.object({ ids: z.array(z.string().max(100)).max(500).optional(), all: z.boolean().optional() });
