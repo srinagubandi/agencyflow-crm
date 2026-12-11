@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { contactCreate } from "@/lib/validation";
 
-export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await req.json();
+export const POST = route(async (req) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const body = await parseBody(req, contactCreate);
   const contact = await prisma.contact.create({ data: body });
-  return NextResponse.json(contact, { status: 201 });
-}
+  return json(contact, 201);
+});

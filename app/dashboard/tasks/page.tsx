@@ -74,8 +74,9 @@ export default function TasksPage() {
   };
   const del = async (id: string) => {
     if (!confirm("Delete task?")) return;
-    await fetch(`/api/tasks/${id}`, { method:"DELETE" });
-    toast.success("Task deleted"); load();
+    const r = await fetch(`/api/tasks/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Task deleted"); else toast.error("You can only delete tasks you created");
+    load();
   };
   const overdue = tasks.filter(t=>!t.completed&&t.dueDate&&isPast(new Date(t.dueDate))&&!isToday(new Date(t.dueDate))).length;
   const filtered = tasks.filter(t=>{

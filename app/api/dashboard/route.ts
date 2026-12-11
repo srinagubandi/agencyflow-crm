@@ -1,17 +1,12 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { STAGE_PROBABILITY } from "@/lib/utils";
+import { dealScope, requireUser, route } from "@/lib/api";
 
-export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const user = session.user as any;
+export const dynamic = "force-dynamic";
 
-  const where = user.role === "ADMIN" ? {} :
-    user.role === "PARTNER" ? { partner: { userId: user.id } } :
-    { salesRepId: user.id };
+export const GET = route(async () => {
+  const user = await requireUser();
+  const where = dealScope(user);
 
   const deals = await prisma.deal.findMany({
     where,
@@ -60,4 +55,4 @@ export async function GET() {
     topReps,
     commissionSummary,
   });
-}
+});

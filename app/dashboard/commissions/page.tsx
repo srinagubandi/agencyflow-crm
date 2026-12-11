@@ -68,13 +68,15 @@ export default function CommissionsPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
   const updateStatus = async (id: string, status: string) => {
-    await fetch(`/api/commissions/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({status}) });
-    toast.success(`Marked ${status}`); load();
+    const r = await fetch(`/api/commissions/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({status}) });
+    if (r.ok) toast.success(`Marked ${status}`); else toast.error("Only admins can change commission status");
+    load();
   };
   const del = async (id: string) => {
     if (!confirm("Delete commission?")) return;
-    await fetch(`/api/commissions/${id}`, { method:"DELETE" });
-    toast.success("Deleted"); load();
+    const r = await fetch(`/api/commissions/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Deleted"); else toast.error("Delete failed");
+    load();
   };
   const filtered = filter==="all" ? comms : comms.filter(c=>c.status===filter);
   const totals = { Pending:comms.filter(c=>c.status==="Pending").reduce((s:number,c:any)=>s+c.amount,0), Approved:comms.filter(c=>c.status==="Approved").reduce((s:number,c:any)=>s+c.amount,0), Paid:comms.filter(c=>c.status==="Paid").reduce((s:number,c:any)=>s+c.amount,0) };
@@ -104,11 +106,11 @@ export default function CommissionsPage() {
                 <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[c.status]}`}>{c.status}</span></td>
                 <td className="px-4 py-3 text-muted-foreground">{c.payoutDate?format(new Date(c.payoutDate),"MMM d, yyyy"):"-"}</td>
                 <td className="px-4 py-3">
-                  {role!=="PARTNER"&&<div className="flex gap-2">
+                  {role==="ADMIN"&&<div className="flex gap-2">
                     {c.status==="Pending"&&<button onClick={()=>updateStatus(c.id,"Approved")} className="text-xs text-blue-600 hover:underline">Approve</button>}
                     {c.status==="Approved"&&<button onClick={()=>updateStatus(c.id,"Paid")} className="text-xs text-green-600 hover:underline">Mark Paid</button>}
                     <button onClick={()=>{setEditComm(c);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>
-                    {role==="ADMIN"&&<button onClick={()=>del(c.id)} className="text-xs text-destructive hover:underline">Delete</button>}
+                    <button onClick={()=>del(c.id)} className="text-xs text-destructive hover:underline">Delete</button>
                   </div>}
                 </td>
               </tr>

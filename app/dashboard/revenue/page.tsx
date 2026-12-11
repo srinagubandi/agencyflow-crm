@@ -41,11 +41,14 @@ export default function RevenuePage() {
   });
 
   const save = async () => {
+    let failed = 0;
     for (const [key,amount] of Object.entries(editValues)) {
       const [m,cId] = key.split("_");
-      await fetch("/api/revenue", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ month:Number(m), year, amount, clientId:cId||null, isRecurring:!!cId }) });
+      const r = await fetch("/api/revenue", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ month:Number(m), year, amount, clientId:cId||null, isRecurring:!!cId }) });
+      if (!r.ok) failed++;
     }
-    setEditValues({}); setEditMode(false); load(); toast.success("Revenue updated");
+    setEditValues({}); setEditMode(false); load();
+    if (failed) toast.error(`${failed} value(s) could not be saved`); else toast.success("Revenue updated");
   };
 
   return (

@@ -92,12 +92,13 @@ export default function ClientsPage() {
 
   const deleteClient = async (id: string) => {
     if (!confirm("Delete client and all related data?")) return;
-    await fetch(`/api/clients/${id}`, { method:"DELETE" });
-    toast.success("Client deleted"); load();
+    const r = await fetch(`/api/clients/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Client deleted"); else toast.error("Only admins can delete clients");
+    load();
   };
   const deleteContact = async (id: string) => {
-    await fetch(`/api/contacts/${id}`, { method:"DELETE" });
-    toast.success("Contact removed");
+    const r = await fetch(`/api/contacts/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Contact removed"); else toast.error("Remove failed");
     if (expanded) loadDetail(expanded);
   };
 
