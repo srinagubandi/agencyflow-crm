@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { ArrowLeft } from "lucide-react";
 import Timeline from "@/components/Timeline";
 import DealProposals from "@/components/DealProposals";
+import AddToCalendar from "@/components/AddToCalendar";
 import { formatCurrency } from "@/lib/utils";
 import { useCrmConfig } from "@/lib/useCrmConfig";
 import { CustomFieldValues } from "@/components/CustomFieldInputs";
@@ -19,6 +20,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
   const [deal, setDeal] = useState<any>(null);
   const [missing, setMissing] = useState(false);
   const [tick, setTick] = useState(0);
+  const [guests, setGuests] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/deals/${params.id}`);
@@ -26,6 +28,11 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
     setDeal(await r.json());
   }, [params.id]);
   useEffect(() => { load(); }, [load]);
+  // Client contacts become suggested guests for a meeting.
+  useEffect(() => {
+    if (!staff || !deal?.client?.id) return;
+    fetch(`/api/clients/${deal.client.id}`).then((r) => (r.ok ? r.json() : null)).then((c) => setGuests((c?.contacts ?? []).map((x: any) => x.email).filter(Boolean)));
+  }, [staff, deal?.client?.id]);
 
   const moveTo = async (stage: string) => {
     const r = await fetch(`/api/deals/${params.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
@@ -53,12 +60,20 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
           </p>
         </div>
         {staff && (
+          <div className="flex items-center gap-4 flex-wrap">
+          <AddToCalendar uid={`deal-${deal.id}-${Date.now()}@crm`} label="Schedule meeting" event={{
+            title: `${deal.client.name}: ${deal.name}`,
+            start: (() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; })(), minutes: 30,
+            details: `Deal: ${deal.name}\n${typeof window !== "undefined" ? window.location.href : ""}`,
+            guests,
+          }} />
           <label className="text-sm flex items-center gap-2">
             <span className="text-muted-foreground">Stage</span>
             <select value={deal.stage} onChange={(e) => moveTo(e.target.value)} aria-label="Stage" className="border border-input rounded-lg px-2 h-9 bg-background">
               {stages.filter((s) => !s.hidden || s.stage === deal.stage).map((s) => <option key={s.stage} value={s.stage}>{s.label}</option>)}
             </select>
           </label>
+          </div>
         )}
       </div>
       <div className="grid lg:grid-cols-3 gap-5">
