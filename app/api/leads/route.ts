@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { emit } from "@/lib/webhooks";
 import { HttpError, json, parseBody, partnerFor, requireRole, requireUser, route } from "@/lib/api";
 import { findDuplicate } from "@/lib/duplicates";
 import { adminIds, notify } from "@/lib/notify";
@@ -66,5 +67,6 @@ export const POST = route(async (req) => {
     link: "/dashboard/leads",
     email: true,
   });
+  emit("lead.submitted", { id: lead.id, companyName: lead.companyName, contactName: lead.contactName, email: lead.email, phone: lead.phone, website: lead.website, partnerId: lead.partnerId, possibleDuplicate: !!lead.duplicateNote });
   return json(user.role === "PARTNER" ? partnerView(lead) : lead, 201);
 });

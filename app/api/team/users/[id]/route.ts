@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { HttpError, json, notFound, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { HttpError, json, notFound, parseBody, requireRole, requireUser, route, requireBrowserSession } from "@/lib/api";
 import { userUpdate } from "@/lib/validation";
 import { audit, diff } from "@/lib/audit";
 
@@ -8,6 +8,7 @@ type Ctx = { params: { id: string } };
 export const PUT = route<Ctx>(async (req, { params }) => {
   const admin = await requireUser();
   requireRole(admin, "ADMIN");
+  requireBrowserSession(admin); // an API key can't add, change or reset people
   const body = await parseBody(req, userUpdate);
   const target = await prisma.user.findUnique({ where: { id: params.id } });
   if (!target) throw notFound();

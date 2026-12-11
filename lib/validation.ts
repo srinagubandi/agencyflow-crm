@@ -250,3 +250,14 @@ export const customFieldUpdate = z.object({
   position: z.coerce.number().int().min(0).max(1000).optional(),
   archived: z.boolean().optional(),
 });
+
+// ---- Phase 4: API keys, webhooks ----
+export const apiKeyCreate = z.object({ name: reqStr(60) });
+const webhookEvents = z.array(z.string()).min(1, "Pick at least one event").max(20);
+export const webhookCreate = z.object({ url: z.string().trim().url("Enter a full URL").max(500), events: webhookEvents });
+export const webhookUpdate = z.object({
+  url: z.string().trim().url("Enter a full URL").max(500).optional(),
+  events: webhookEvents.optional(),
+  active: z.boolean().optional(),
+  rotateSecret: z.boolean().optional(),
+});

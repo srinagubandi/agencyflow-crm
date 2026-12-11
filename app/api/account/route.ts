@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { HttpError, json, parseBody, requireUser, route } from "@/lib/api";
+import { HttpError, json, parseBody, requireUser, route, requireBrowserSession } from "@/lib/api";
 import { accountUpdate } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ export const GET = route(async () => {
 
 export const PUT = route(async (req) => {
   const user = await requireUser();
+  requireBrowserSession(user);
   const body = await parseBody(req, accountUpdate);
   const data: { name?: string; password?: string } = {};
   if (body.name) data.name = body.name;

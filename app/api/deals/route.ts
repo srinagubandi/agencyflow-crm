@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { cleanCustomFields } from "@/lib/customFields";
 import { getStages } from "@/lib/stages";
 import { audit } from "@/lib/audit";
+import { emit } from "@/lib/webhooks";
 import { dealScope, HttpError, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { dealCreate } from "@/lib/validation";
 import { onDealStageChange } from "@/lib/commissions";
@@ -48,6 +49,7 @@ export const POST = route(async (req) => {
     },
     include: { client: { select: { id: true, name: true } }, salesRep: { select: { id: true, name: true } } },
   });
+  emit("deal.created", { id: deal.id, name: deal.name, value: deal.value, stage: deal.stage, clientId: deal.clientId, clientName: deal.client.name, salesRepId: deal.salesRepId, partnerId: deal.partnerId });
   await onDealStageChange(deal.id, null, deal.stage, user.id);
   await audit(user, "create", "Deal", deal.id, `Created deal ${deal.name} (${deal.client.name})`, { value: deal.value, stage: deal.stage, salesRep: deal.salesRep.name });
   return json(deal, 201);

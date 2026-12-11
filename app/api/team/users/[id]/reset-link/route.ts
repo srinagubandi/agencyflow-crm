@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { HttpError, json, notFound, requireRole, requireUser, route } from "@/lib/api";
+import { HttpError, json, notFound, requireRole, requireUser, route, requireBrowserSession } from "@/lib/api";
 import { sendEmail } from "@/lib/email";
 import { getSettings } from "@/lib/settings";
 import { appUrl, newToken, RESET_TTL_ADMIN } from "@/lib/tokens";
@@ -11,6 +11,7 @@ type Ctx = { params: { id: string } };
 export const POST = route<Ctx>(async (req, { params }) => {
   const admin = await requireUser();
   requireRole(admin, "ADMIN");
+  requireBrowserSession(admin); // an API key can't add, change or reset people
   const target = await prisma.user.findUnique({ where: { id: params.id } });
   if (!target || !target.email) throw notFound();
   if (!target.active) throw new HttpError(400, "Reactivate this user first");
