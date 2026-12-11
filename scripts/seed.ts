@@ -7,7 +7,12 @@ async function main() {
   console.log("Seeding demo data...");
 
   // All admin users share one password from ADMIN_PASSWORD env var
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "Propel2024!";
+  // No fallback: this repo is public, so a default password would be a known login.
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    console.warn("ADMIN_PASSWORD is not set; skipping seed so no admin gets a default password.");
+    return;
+  }
   const hashedPassword = await bcrypt.hash(adminPassword, 12);
 
   // Seed all 4 admin users
