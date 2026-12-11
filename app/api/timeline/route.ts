@@ -37,6 +37,7 @@ export const GET = route(async (req) => {
       tasks: { include: { createdBy: { select: { name: true } }, assignee: { select: { name: true } } } },
       commissions: { include: { partner: { select: { name: true } } } },
       lead: { include: { partner: { select: { name: true } }, reviewedBy: { select: { name: true } } } },
+      proposals: { include: { createdBy: { select: { name: true } } } },
     },
   });
 
@@ -52,6 +53,16 @@ export const GET = route(async (req) => {
     }
     for (const c of d.commissions) {
       events.push({ id: `c:${c.id}`, kind: "commission", text: c.notes ?? "Commission", at: c.createdAt, ...base, meta: { amount: c.amount, status: c.status, partner: c.partner?.name } });
+    }
+    for (const p of d.proposals) {
+      const meta = { proposalId: p.id, number: p.number, oneTimeTotal: p.oneTimeTotal, monthlyTotal: p.monthlyTotal };
+      events.push({ id: `p:${p.id}`, kind: "proposal", text: `Proposal #${p.number} "${p.title}" started`, by: p.createdBy?.name, at: p.createdAt, ...base, meta });
+      if (p.sentAt) events.push({ id: `ps:${p.id}`, kind: "proposal", text: `Proposal #${p.number} sent`, at: p.sentAt, ...base, meta });
+      if (p.viewedAt) events.push({ id: `pv:${p.id}`, kind: "proposal", text: `Proposal #${p.number} opened by the client`, at: p.viewedAt, ...base, meta });
+      if (p.respondedAt) {
+        const text = p.status === "ACCEPTED" ? `Proposal #${p.number} accepted by ${p.responderName}` : `Proposal #${p.number} declined${p.declineReason ? `: ${p.declineReason}` : ""}`;
+        events.push({ id: `pr:${p.id}`, kind: "proposal", text, at: p.respondedAt, ...base, meta });
+      }
     }
     if (d.lead) {
       events.push({ id: `l:${d.lead.id}`, kind: "lead", text: `Lead sent by ${d.lead.partner.name}`, at: d.lead.createdAt, ...base });

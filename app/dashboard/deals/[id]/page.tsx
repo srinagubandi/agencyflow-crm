@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ArrowLeft } from "lucide-react";
 import Timeline from "@/components/Timeline";
+import DealProposals from "@/components/DealProposals";
 import { formatCurrency } from "@/lib/utils";
 import { useCrmConfig } from "@/lib/useCrmConfig";
 import { CustomFieldValues } from "@/components/CustomFieldInputs";
@@ -61,6 +62,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
         )}
       </div>
       <div className="grid lg:grid-cols-3 gap-5">
+        <div className="space-y-5">
         <div className="bg-card border border-border rounded-xl p-5 h-fit">
           <h2 className="font-semibold text-foreground mb-2">Details</h2>
           {row("Stage", stageLabel(deal.stage))}
@@ -74,6 +76,8 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
           {row("Partner", deal.partner?.name ?? "—")}
           {staff && <CustomFieldValues entity="DEAL" values={deal.customFields} />}
           {staff && deal.notes && <div className="pt-3"><p className="text-xs text-muted-foreground mb-1">Notes</p><p className="text-sm whitespace-pre-wrap">{deal.notes}</p></div>}
+        </div>
+        {staff && <DealProposals dealId={deal.id} dealName={deal.name} />}
         </div>
         <div className="lg:col-span-2">
           {staff ? <Timeline key={tick} dealId={deal.id} canLog /> : <p className="text-sm text-muted-foreground">Your contact at the agency keeps this deal up to date.</p>}

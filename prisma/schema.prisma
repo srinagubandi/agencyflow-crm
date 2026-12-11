@@ -85,6 +85,7 @@ model User {
   updatedAt      DateTime             @updatedAt
   auditEntries   AuditLog[]           @relation("AuditActor")
   apiKeys        ApiKey[]             @relation("ApiKeys")
+  proposals      Proposal[]           @relation("ProposalAuthor")
 }
 
 model Account {
@@ -201,6 +202,7 @@ model Deal {
   updatedAt    DateTime     @updatedAt
   /// Values for this agency's custom fields, keyed by CustomField.key.
   customFields Json         @default("{}")
+  proposals    Proposal[]
 }
 
 model Activity {
@@ -429,4 +431,39 @@ model WebhookDelivery {
   createdAt  DateTime @default(now())
 
   @@index([webhookId, createdAt])
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+/// A priced proposal or quote for a deal. Sending creates a private link the client opens to accept or decline.
+model Proposal {
+  id            String         @id @default(cuid())
+  number        Int            @unique @default(autoincrement())
+  dealId        String
+  deal          Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  title         String
+  intro         String?        @db.Text
+  terms         String?        @db.Text
+  /// [{ description, quantity, unitPrice, recurring }]
+  items         Json           @default("[]")
+  discount      Float          @default(0)
+  oneTimeTotal  Float          @default(0)
+  monthlyTotal  Float          @default(0)
+  validUntil    DateTime?
+  status        ProposalStatus @default(DRAFT)
+  linkHash      String?        @unique
+  sentAt        DateTime?
+  viewedAt      DateTime?
+  respondedAt   DateTime?
+  responderName String?
+  declineReason String?
+  createdById   String
+  createdBy     User           @relation("ProposalAuthor", fields: [createdById], references: [id])
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
