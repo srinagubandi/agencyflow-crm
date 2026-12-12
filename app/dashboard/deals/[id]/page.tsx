@@ -62,9 +62,9 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
         {staff && (
           <div className="flex items-center gap-4 flex-wrap">
           <AddToCalendar uid={`deal-${deal.id}-${Date.now()}@crm`} label="Schedule meeting" event={{
-            title: `${deal.client.name}: ${deal.name}`,
+            // Guests see the event, so it carries no internal deal name or CRM link.
+            title: `Meeting: ${deal.client.name}`,
             start: (() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; })(), minutes: 30,
-            details: `Deal: ${deal.name}\n${typeof window !== "undefined" ? window.location.href : ""}`,
             guests,
           }} />
           <label className="text-sm flex items-center gap-2">
@@ -85,7 +85,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
           {deal.monthlyValue ? row("Monthly retainer", formatCurrency(deal.monthlyValue)) : null}
           {staff && row("Probability", `${deal.probability}%`)}
           {row("Expected close", deal.closeDate ? format(new Date(deal.closeDate), "MMM d, yyyy") : "—")}
-          {deal.wonAt && row("Won on", format(new Date(deal.wonAt), "MMM d, yyyy"))}
+          {deal.stage === "WON" && deal.wonAt && row("Won on", format(new Date(deal.wonAt), "MMM d, yyyy"))}
           {deal.lostAt && row("Lost on", format(new Date(deal.lostAt), "MMM d, yyyy"))}
           {row("Sales rep", deal.salesRep?.name ?? "—")}
           {row("Partner", deal.partner?.name ?? "—")}

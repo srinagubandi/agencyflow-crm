@@ -45,8 +45,15 @@ export const PUT = route<Ctx>(async (req, { params }) => {
   if (customFields !== undefined) data.customFields = customFields;
   // Only admins may reassign a deal to another rep; a rep's own id is ignored.
   if (user.role === "ADMIN" && salesRepId) data.salesRepId = salesRepId;
-  const deal = await prisma.deal.update({ where: { id: params.id }, data });
-  if (body.stage && body.stage !== before.stage) await onDealStageChange(deal.id, before.stage, body.stage, user.id);
+  const stageChanged = !!body.stage && body.stage !== before.stage;
+  if (stageChanged) {
+    // Only apply the move if nobody else moved the deal since we read it, so commission
+    // side effects always match the stage that is actually stored.
+    const { count } = await prisma.deal.updateMany({ where: { id: params.id, stage: before.stage }, data });
+    if (count === 0) throw new HttpError(409, "This deal was just changed by someone else. Refresh and try again.");
+  }
+  const deal = stageChanged ? await prisma.deal.findUniqueOrThrow({ where: { id: params.id } }) : await prisma.deal.update({ where: { id: params.id }, data });
+  if (stageChanged) await onDealStageChange(deal.id, before.stage, body.stage!, user.id);
   else if (deal.stage === "WON" && (deal.value !== before.value || deal.partnerId !== before.partnerId)) await syncWonCommission(deal.id);
   const changes = diff(before, deal, Object.keys(data));
   delete changes.probability; // follows the stage
@@ -58,6 +65,14 @@ export const DELETE = route<Ctx>(async (_req, { params }) => {
   const user = await requireUser();
   requireRole(user, "ADMIN", "SALES_REP");
   const d = await findScopedDeal(user, params.id);
+  // Money and signed records are kept: a deal with approved/paid commissions or an accepted proposal can't be deleted.
+  const [settled, accepted] = await Promise.all([
+    prisma.commission.count({ where: { dealId: d.id, status: { not: "Pending" } } }),
+    prisma.proposal.count({ where: { dealId: d.id, status: "ACCEPTED" } }),
+  ]);
+  if (settled || accepted) {
+    throw new HttpError(409, `This deal has ${settled ? "approved or paid commissions" : "an accepted proposal"}, so it is kept as a record. Mark it Lost instead.`);
+  }
   await prisma.deal.delete({ where: { id: params.id } });
   await audit(user, "delete", "Deal", d.id, `Deleted deal ${d.name}`, { value: d.value, stage: d.stage });
   return json({ success: true });

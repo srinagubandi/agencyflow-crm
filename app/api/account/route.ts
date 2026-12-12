@@ -16,7 +16,7 @@ export const PUT = route(async (req) => {
   const user = await requireUser();
   requireBrowserSession(user);
   const body = await parseBody(req, accountUpdate);
-  const data: { name?: string; password?: string } = {};
+  const data: { name?: string; password?: string; sessionVersion?: { increment: number } } = {};
   if (body.name) data.name = body.name;
   if (body.newPassword) {
     const me = await prisma.user.findUnique({ where: { id: user.id } });
@@ -24,6 +24,7 @@ export const PUT = route(async (req) => {
       throw new HttpError(400, "Current password is incorrect");
     }
     data.password = await bcrypt.hash(body.newPassword, 12);
+    data.sessionVersion = { increment: 1 }; // signs out every session, this one included
   }
   const me = await prisma.user.update({ where: { id: user.id }, data, select: { id: true, name: true, email: true, role: true } });
   if (data.password) await audit(user, "password_change", "User", user.id, "Changed their own password");

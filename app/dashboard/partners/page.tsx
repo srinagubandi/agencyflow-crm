@@ -26,7 +26,7 @@ function PartnerModal({ partner, onClose, onSaved }: any) {
           <div><label className="text-xs font-medium text-muted-foreground">Phone</label><input type="tel" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.phone} onChange={e=>setForm(f=>({...f,phone:e.target.value}))}/></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="text-xs font-medium text-muted-foreground">Commission Type</label>
-              <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionType} onChange={e=>setForm(f=>({...f,commissionType:e.target.value}))}>
+              <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionType} onChange={e=>{const t=e.target.value; setForm(f=>({...f,commissionType:t, ...(!partner && t==="FIXED" && f.commissionTrigger==="RECURRING" ? {commissionTrigger:"DEAL_WON"} : {})}));}}>
                 <option value="PERCENTAGE">Percentage</option><option value="FIXED">Fixed</option></select></div>
             <div><label className="text-xs font-medium text-muted-foreground">Rate {form.commissionType==="PERCENTAGE"?"(%)":"($)"}</label>
               <input type="number" min="0" step="0.01" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionRate} onChange={e=>setForm(f=>({...f,commissionRate:e.target.value}))}/></div>
@@ -39,6 +39,7 @@ function PartnerModal({ partner, onClose, onSaved }: any) {
             </select></div>
           {form.commissionTrigger==="RECURRING" && <div><label className="text-xs font-medium text-muted-foreground">For how many months (blank = no limit)</label>
             <input aria-label="Months" type="number" min="1" max="120" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.recurringMonths} onChange={e=>setForm(f=>({...f,recurringMonths:e.target.value}))}/></div>}
+          {form.commissionTrigger==="RECURRING" && form.commissionType==="FIXED" && <p className="text-xs text-amber-600">This pays the flat fee every month the client pays you, not once.</p>}
           {form.commissionTrigger==="LEAD_ACCEPTED" && form.commissionType==="PERCENTAGE" && <p className="text-xs text-amber-600">A lead has no value yet when it's accepted, so set the type to Fixed and enter the fee.</p>}
           <div className="flex gap-2 justify-end pt-2">
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm border border-border hover:bg-accent">Cancel</button>

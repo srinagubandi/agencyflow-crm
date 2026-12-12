@@ -68,8 +68,9 @@ export async function onDealStageChange(dealId: string, before: string | null, a
       if (c) await announce(deal.partner.id, amount, `${deal.name} was won.`);
     }
   } else if (before === "WON") {
-    await prisma.commission.deleteMany({ where: { autoKey: `won:${dealId}`, status: "Pending" } });
-    await prisma.deal.update({ where: { id: dealId }, data: { wonAt: null } });
+    // Pending automatic commissions on this deal go; approved or paid ones stay for an admin.
+    // wonAt is kept, so moving a deal out of Won by mistake and back doesn't restart a monthly window.
+    await prisma.commission.deleteMany({ where: { dealId, status: "Pending", OR: [{ autoKey: `won:${dealId}` }, { autoKey: { startsWith: "rev:" } }] } });
   }
 }
 
@@ -85,13 +86,13 @@ export async function syncWonCommission(dealId: string) {
   const eligible = deal.partner && deal.partner.commissionTrigger === "DEAL_WON";
   if (existing && existing.status !== "Pending") return;
   if (!eligible) {
-    if (existing) await prisma.commission.delete({ where: { id: existing.id } });
+    if (existing) await prisma.commission.deleteMany({ where: { id: existing.id, status: "Pending" } });
     return;
   }
   const amount = commissionAmount(deal.partner!, deal.value);
   if (existing) {
     if (existing.amount !== amount || existing.partnerId !== deal.partner!.id) {
-      await prisma.commission.update({ where: { id: existing.id }, data: { amount, partnerId: deal.partner!.id } });
+      await prisma.commission.updateMany({ where: { id: existing.id, status: "Pending" }, data: { amount, partnerId: deal.partner!.id } });
     }
   } else {
     await onDealStageChange(dealId, null, "WON");
@@ -118,36 +119,48 @@ export async function onRevenueSaved(entry: { id: string; clientId: string | nul
   const deals = await prisma.deal.findMany({
     where: { clientId: entry.clientId, stage: "WON", partner: { commissionTrigger: "RECURRING" } },
     include: { partner: true },
+    orderBy: { wonAt: "asc" },
   });
   const monthIndex = entry.year * 12 + (entry.month - 1);
+  const label = `${entry.year}-${String(entry.month).padStart(2, "0")}`;
+  // One commission per partner, client and month: a partner with two won deals on the
+  // same client is paid once on that month's revenue, not once per deal.
+  const covering = new Map<string, (typeof deals)[number]>();
   for (const deal of deals) {
-    if (!deal.partner || !deal.wonAt) continue;
-    const start = deal.wonAt.getUTCFullYear() * 12 + deal.wonAt.getUTCMonth();
-    const n = monthIndex - start; // 0 = the month the deal was won
+    if (!deal.partner || !deal.wonAt || covering.has(deal.partner.id)) continue;
+    const n = monthIndex - (deal.wonAt.getUTCFullYear() * 12 + deal.wonAt.getUTCMonth()); // 0 = month won
     if (n < 0) continue;
     if (deal.partner.recurringMonths != null && n >= deal.partner.recurringMonths) continue;
-    const amount = commissionAmount(deal.partner, entry.amount);
-    const autoKey = `rev:${deal.id}:${entry.year}-${String(entry.month).padStart(2, "0")}`;
+    covering.set(deal.partner.id, deal);
+  }
+  for (const deal of Array.from(covering.values())) {
+    const partner = deal.partner!;
+    const amount = commissionAmount(partner, entry.amount);
+    const autoKey = `rev:${partner.id}:${entry.clientId}:${label}`;
     const existing = await prisma.commission.findUnique({ where: { autoKey } });
     if (existing) {
-      if (existing.status === "Pending" && existing.amount !== amount) {
-        await prisma.commission.update({ where: { id: existing.id }, data: { amount } });
-      }
+      // Only a still-Pending one follows the revenue; the status check is in the write itself.
+      if (existing.amount !== amount) await prisma.commission.updateMany({ where: { id: existing.id, status: "Pending" }, data: { amount } });
       continue;
     }
-    const label = `${entry.year}-${String(entry.month).padStart(2, "0")}`;
     const c = await createOnce({
-      dealId: deal.id, partnerId: deal.partner.id, amount, autoKey,
-      notes: `${deal.partner.commissionType === "PERCENTAGE" ? `${deal.partner.commissionRate}% of` : "Flat fee on"} ${formatCurrency(entry.amount)} revenue, ${label}`,
+      dealId: deal.id, partnerId: partner.id, amount, autoKey,
+      notes: `${partner.commissionType === "PERCENTAGE" ? `${partner.commissionRate}% of` : "Flat fee on"} ${formatCurrency(entry.amount)} revenue, ${label}`,
     });
-    if (c) await announce(deal.partner.id, amount, `${label} revenue from ${deal.name}.`);
+    if (c) await announce(partner.id, amount, `${label} revenue from ${deal.name}.`);
   }
 }
 
 /** New partners earn monthly on the client's payments for 12 months unless set otherwise (Sri's choice, Dec 2026). */
 export const DEFAULT_RECURRING_MONTHS = 12;
-export function withCommissionDefaults<T extends { commissionTrigger?: string; recurringMonths?: number | null }>(body: T) {
-  const commissionTrigger = (body.commissionTrigger ?? "RECURRING") as "DEAL_WON" | "LEAD_ACCEPTED" | "RECURRING";
+/** Flat-fee partners default to "deal won": a flat fee every month would be a different deal. */
+export function withCommissionDefaults<T extends { commissionType?: string; commissionTrigger?: string; recurringMonths?: number | null }>(body: T) {
+  const commissionTrigger = (body.commissionTrigger ?? (body.commissionType === "FIXED" ? "DEAL_WON" : "RECURRING")) as "DEAL_WON" | "LEAD_ACCEPTED" | "RECURRING";
   const recurringMonths = commissionTrigger === "RECURRING" && body.recurringMonths === undefined ? DEFAULT_RECURRING_MONTHS : body.recurringMonths;
   return { ...body, commissionTrigger, recurringMonths };
+}
+
+/** A lead has no value when it's accepted, so "lead accepted" only works with a flat fee. */
+export function checkTriggerType(p: { commissionType?: string | null; commissionTrigger?: string | null }) {
+  return !(p.commissionTrigger === "LEAD_ACCEPTED" && p.commissionType === "PERCENTAGE");
 }

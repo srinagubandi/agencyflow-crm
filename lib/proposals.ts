@@ -5,8 +5,10 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** One-time total (after discount, never below 0) and monthly total. The discount applies to one-time items only. */
 export function totals(items: Item[], discount: number) {
-  const oneTimeGross = r2(items.filter((i) => !i.recurring).reduce((a, i) => a + i.quantity * i.unitPrice, 0));
-  const monthlyTotal = r2(items.filter((i) => i.recurring).reduce((a, i) => a + i.quantity * i.unitPrice, 0));
+  // Each line is rounded to cents first, so the total always equals the lines shown.
+  const line = (i: Item) => r2(i.quantity * i.unitPrice + 1e-9);
+  const oneTimeGross = r2(items.filter((i) => !i.recurring).reduce((a, i) => a + line(i), 0));
+  const monthlyTotal = r2(items.filter((i) => i.recurring).reduce((a, i) => a + line(i), 0));
   const appliedDiscount = Math.min(r2(discount), oneTimeGross);
   return { oneTimeGross, appliedDiscount, oneTimeTotal: r2(oneTimeGross - appliedDiscount), monthlyTotal };
 }

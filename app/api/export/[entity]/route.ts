@@ -47,7 +47,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     if (user.role === "PARTNER") {
       // Partners get their referrals' status, not internal notes or probabilities.
       return csvResponse(
-        toCsv(["Deal", "Client", "Stage", "Value", "Created", "Won on"], rows.map((d) => [d.name, d.client.name, d.stage, d.value, day(d.createdAt), day(d.wonAt)])),
+        toCsv(["Deal", "Client", "Stage", "Value", "Created", "Won on"], rows.map((d) => [d.name, d.client.name, d.stage, d.value, day(d.createdAt), day(d.stage === "WON" ? d.wonAt : null)])),
         `deals-${stamp}.csv`,
       );
     }
@@ -57,7 +57,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     return csvResponse(
       toCsv(
         ["Deal", "Client", "Stage", "Value", "Monthly retainer", "Probability", "Expected close", "Sales rep", "Partner", "Created", "Won on", "Lost on", "Notes", ...cf.map((f) => f.label)],
-        rows.map((d) => [d.name, d.client.name, label(d.stage), d.value, d.monthlyValue, d.probability, day(d.closeDate), d.salesRep.name, d.partner?.name, day(d.createdAt), day(d.wonAt), day(d.lostAt), d.notes, ...cfVals(cf, d.customFields)]),
+        rows.map((d) => [d.name, d.client.name, label(d.stage), d.value, d.monthlyValue, d.probability, day(d.closeDate), d.salesRep.name, d.partner?.name, day(d.createdAt), day(d.stage === "WON" ? d.wonAt : null), day(d.lostAt), d.notes, ...cfVals(cf, d.customFields)]),
       ),
       `deals-${stamp}.csv`,
     );

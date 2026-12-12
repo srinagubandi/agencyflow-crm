@@ -15,7 +15,7 @@ export const POST = route(async (req) => {
     }
     const claimed = await tx.passwordResetToken.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } });
     if (claimed.count !== 1) throw new HttpError(410, "This reset link has already been used.");
-    await tx.user.update({ where: { id: t.userId }, data: { password: hash } });
+    await tx.user.update({ where: { id: t.userId }, data: { password: hash, sessionVersion: { increment: 1 } } });
     // Any other outstanding reset links for this user stop working too.
     await tx.passwordResetToken.updateMany({ where: { userId: t.userId, usedAt: null }, data: { usedAt: new Date() } });
     return t.userId;

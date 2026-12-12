@@ -306,3 +306,39 @@ describe("revenue, users and dashboard", () => {
     expect(p.commissionSummary).toEqual([]);
   });
 });
+
+describe("skeptic review fixes", () => {
+  it("partners get no internal notes or fields through the client endpoint", async () => {
+    await prisma.deal.update({ where: { id: w.dealRep1.id }, data: { notes: "cut their rate", customFields: { secret: "x" } } });
+    signInAs(w.p1User);
+    const r = await call(clientById.GET, { params: { id: w.clientA.id } });
+    expect(r.status).toBe(200);
+    expect(r.data.deals[0].notes).toBeUndefined();
+    expect(r.data.deals[0].customFields).toBeUndefined();
+    expect(r.data.deals[0].probability).toBeUndefined();
+  });
+
+  it("deals and clients with paid commissions or accepted proposals can't be deleted", async () => {
+    await prisma.commission.update({ where: { id: w.commission1.id }, data: { status: "Paid" } });
+    signInAs(w.rep1);
+    expect((await call(dealById.DELETE, { method: "DELETE", params: { id: w.dealRep1.id } })).status).toBe(409);
+    signInAs(w.admin);
+    expect((await call(clientById.DELETE, { method: "DELETE", params: { id: w.clientA.id } })).status).toBe(409);
+    await prisma.proposal.create({ data: { dealId: w.dealRep2.id, title: "Signed", status: "ACCEPTED", createdById: w.admin.id } });
+    expect((await call(dealById.DELETE, { method: "DELETE", params: { id: w.dealRep2.id } })).status).toBe(409);
+    expect(await prisma.commission.count({ where: { id: w.commission1.id } })).toBe(1);
+  });
+
+  it("two stage changes at once: only one applies, the other gets 409", async () => {
+    signInAs(w.admin);
+    const [a, b] = await Promise.all([
+      call(dealById.PUT, { method: "PUT", params: { id: w.dealRep1.id }, body: { stage: "WON" } }),
+      call(dealById.PUT, { method: "PUT", params: { id: w.dealRep1.id }, body: { stage: "LOST" } }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const d = await prisma.deal.findUniqueOrThrow({ where: { id: w.dealRep1.id } });
+    const auto = await prisma.commission.count({ where: { autoKey: `won:${w.dealRep1.id}` } });
+    expect(auto).toBe(d.stage === "WON" ? 1 : 0);
+  });
+});
+

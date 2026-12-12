@@ -100,12 +100,32 @@ describe("monthly (recurring) commissions", () => {
   });
   const save = (month: number, amount: number) =>
     call(revenue.POST, { method: "POST", body: { year: 2026, month, amount, clientId: w.clientA.id } });
-  const recurring = () => prisma.commission.findMany({ where: { autoKey: { startsWith: `rev:${w.dealRep1.id}` } }, orderBy: { autoKey: "asc" } });
+  const recurring = () => prisma.commission.findMany({ where: { autoKey: { startsWith: `rev:${w.partner1.id}:${w.clientA.id}:` } }, orderBy: { autoKey: "asc" } });
+
+  it("pays a partner once per month even with two won deals on the same client", async () => {
+    await prisma.deal.create({ data: { name: "Second P1 deal", value: 3000, stage: "WON", wonAt: new Date(Date.UTC(2026, 3, 2)), clientId: w.clientA.id, salesRepId: w.rep1.id, partnerId: w.partner1.id } });
+    await save(4, 2000);
+    const rows = await recurring();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ amount: 200, dealId: w.dealRep1.id });
+  });
+
+  it("moving a won deal out and back keeps the original window and drops pending months", async () => {
+    await save(3, 2000);
+    expect(await recurring()).toHaveLength(1);
+    await call(dealById.PUT, { method: "PUT", params: { id: w.dealRep1.id }, body: { stage: "LOST" } });
+    expect(await recurring()).toHaveLength(0);
+    await call(dealById.PUT, { method: "PUT", params: { id: w.dealRep1.id }, body: { stage: "WON" } });
+    const d = await prisma.deal.findUniqueOrThrow({ where: { id: w.dealRep1.id } });
+    expect(d.wonAt!.toISOString().slice(0, 10)).toBe("2026-03-15");
+    await save(6, 2000); // month 4 of a 3-month window: nothing
+    expect(await recurring()).toHaveLength(0);
+  });
 
   it("pays for the won month and the next ones up to the limit only", async () => {
     for (const m of [2, 3, 4, 5, 6]) await save(m, 2000);
     const rows = await recurring();
-    expect(rows.map((r) => r.autoKey)).toEqual([`rev:${w.dealRep1.id}:2026-03`, `rev:${w.dealRep1.id}:2026-04`, `rev:${w.dealRep1.id}:2026-05`]);
+    expect(rows.map((r) => r.autoKey)).toEqual([`rev:${w.partner1.id}:${w.clientA.id}:2026-03`, `rev:${w.partner1.id}:${w.clientA.id}:2026-04`, `rev:${w.partner1.id}:${w.clientA.id}:2026-05`]);
     expect(rows.every((r) => r.amount === 200)).toBe(true);
   });
 
@@ -121,7 +141,7 @@ describe("monthly (recurring) commissions", () => {
   it("no limit when months is blank; revenue without a client is ignored", async () => {
     await call(partnerById.PUT, { method: "PUT", params: { id: w.partner1.id }, body: { recurringMonths: "" } });
     await save(12, 1000);
-    expect((await recurring()).map((r) => r.autoKey)).toEqual([`rev:${w.dealRep1.id}:2026-12`]);
+    expect((await recurring()).map((r) => r.autoKey)).toEqual([`rev:${w.partner1.id}:${w.clientA.id}:2026-12`]);
     await call(revenue.POST, { method: "POST", body: { year: 2026, month: 11, amount: 5000, clientId: null } });
     expect(await recurring()).toHaveLength(1);
   });
@@ -292,6 +312,14 @@ describe("commission statements", () => {
 });
 
 describe("partner settings", () => {
+  it("flat-fee partners default to deal won; lead accepted needs a flat fee", async () => {
+    const flat = await call(partners.POST, { method: "POST", body: { name: "Flat Co", commissionType: "FIXED", commissionRate: 500 } });
+    expect(flat.data).toMatchObject({ commissionTrigger: "DEAL_WON" });
+    expect((await call(partners.POST, { method: "POST", body: { name: "Bad Co", commissionType: "PERCENTAGE", commissionTrigger: "LEAD_ACCEPTED" } })).status).toBe(400);
+    expect((await call(partnerById.PUT, { method: "PUT", params: { id: w.partner1.id }, body: { commissionTrigger: "LEAD_ACCEPTED" } })).status).toBe(400);
+    expect((await call(partnerById.PUT, { method: "PUT", params: { id: w.partner2.id }, body: { commissionTrigger: "LEAD_ACCEPTED" } })).status).toBe(200);
+  });
+
   it("new partners default to monthly commissions for 12 months", async () => {
     const r = await call(partners.POST, { method: "POST", body: { name: "Default Co", commissionRate: 10 } });
     expect(r.status).toBe(201);
