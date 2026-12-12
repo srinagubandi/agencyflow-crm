@@ -143,3 +143,11 @@ export async function onRevenueSaved(entry: { id: string; clientId: string | nul
     if (c) await announce(deal.partner.id, amount, `${label} revenue from ${deal.name}.`);
   }
 }
+
+/** New partners earn monthly on the client's payments for 12 months unless set otherwise (Sri's choice, Dec 2026). */
+export const DEFAULT_RECURRING_MONTHS = 12;
+export function withCommissionDefaults<T extends { commissionTrigger?: string; recurringMonths?: number | null }>(body: T) {
+  const commissionTrigger = (body.commissionTrigger ?? "RECURRING") as "DEAL_WON" | "LEAD_ACCEPTED" | "RECURRING";
+  const recurringMonths = commissionTrigger === "RECURRING" && body.recurringMonths === undefined ? DEFAULT_RECURRING_MONTHS : body.recurringMonths;
+  return { ...body, commissionTrigger, recurringMonths };
+}

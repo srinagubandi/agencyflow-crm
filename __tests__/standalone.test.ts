@@ -133,6 +133,13 @@ describe("invites", () => {
   const invite = (body: object) => call(invites.POST, { method: "POST", body });
   const accept = (token: string, body: object) => call(acceptInvite.POST, { method: "POST", params: { token }, body });
 
+  it("a partner created by invite gets the monthly default", async () => {
+    const r = await invite({ email: "newpartner@test.local", name: "Nia", role: "PARTNER", partnerName: "Nia Referrals" });
+    expect(r.status).toBe(201);
+    const p = await prisma.partner.findFirstOrThrow({ where: { name: "Nia Referrals" } });
+    expect(p).toMatchObject({ commissionTrigger: "RECURRING", recurringMonths: 12 });
+  });
+
   it("admin invites a rep; the link creates their account once", async () => {
     const r = await invite({ email: "New.Rep@Test.local", name: "New Rep", role: "SALES_REP" });
     expect(r.status).toBe(201);

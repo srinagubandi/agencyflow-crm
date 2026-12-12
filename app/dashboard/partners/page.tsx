@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 
 function PartnerModal({ partner, onClose, onSaved }: any) {
-  const [form, setForm] = useState({ name:partner?.name??"", email:partner?.email??"", phone:partner?.phone??"", commissionType:partner?.commissionType??"PERCENTAGE", commissionRate:partner?.commissionRate??10, commissionTrigger:partner?.commissionTrigger??"DEAL_WON", recurringMonths:partner?.recurringMonths??"" });
+  const [form, setForm] = useState({ name:partner?.name??"", email:partner?.email??"", phone:partner?.phone??"", commissionType:partner?.commissionType??"PERCENTAGE", commissionRate:partner?.commissionRate??10, commissionTrigger:partner?.commissionTrigger??"RECURRING", recurringMonths:partner?partner.recurringMonths??"":12 });
   const [saving, setSaving] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true);
@@ -33,8 +33,8 @@ function PartnerModal({ partner, onClose, onSaved }: any) {
           </div>
           <div><label className="text-xs font-medium text-muted-foreground">Commission earned</label>
             <select aria-label="Commission earned" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.commissionTrigger} onChange={e=>setForm(f=>({...f,commissionTrigger:e.target.value}))}>
+              <option value="RECURRING">Every month, on the client's payments (default)</option>
               <option value="DEAL_WON">When a referred deal is won (rate applies to the deal value)</option>
-              <option value="RECURRING">Every month, on the client's revenue</option>
               <option value="LEAD_ACCEPTED">When a lead is accepted (flat fee)</option>
             </select></div>
           {form.commissionTrigger==="RECURRING" && <div><label className="text-xs font-medium text-muted-foreground">For how many months (blank = no limit)</label>

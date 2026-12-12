@@ -1,3 +1,4 @@
+import { withCommissionDefaults } from "@/lib/commissions";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { HttpError, json, parseBody, requireRole, requireUser, route, requireBrowserSession } from "@/lib/api";
@@ -23,7 +24,7 @@ export const POST = route(async (req) => {
       partnerId = partner.id;
     } else {
       const emailTaken = await prisma.partner.findUnique({ where: { email: body.email } });
-      const partner = await prisma.partner.create({ data: { name: body.partnerName!, email: emailTaken ? null : body.email } });
+      const partner = await prisma.partner.create({ data: { name: body.partnerName!, email: emailTaken ? null : body.email, ...withCommissionDefaults({}) } });
       partnerId = partner.id;
     }
   }

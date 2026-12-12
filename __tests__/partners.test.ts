@@ -5,6 +5,7 @@ import * as leads from "@/app/api/leads/route";
 import * as leadById from "@/app/api/leads/[id]/route";
 import * as revenue from "@/app/api/revenue/route";
 import * as partnerById from "@/app/api/partners/[id]/route";
+import * as partners from "@/app/api/partners/route";
 import * as commissionById from "@/app/api/commissions/[id]/route";
 import * as notifications from "@/app/api/notifications/route";
 import * as statement from "@/app/api/commissions/statement/route";
@@ -291,6 +292,28 @@ describe("commission statements", () => {
 });
 
 describe("partner settings", () => {
+  it("new partners default to monthly commissions for 12 months", async () => {
+    const r = await call(partners.POST, { method: "POST", body: { name: "Default Co", commissionRate: 10 } });
+    expect(r.status).toBe(201);
+    expect(r.data).toMatchObject({ commissionTrigger: "RECURRING", recurringMonths: 12 });
+    const won = await call(partners.POST, { method: "POST", body: { name: "Won Co", commissionTrigger: "DEAL_WON" } });
+    expect(won.data).toMatchObject({ commissionTrigger: "DEAL_WON", recurringMonths: null });
+    const open = await call(partners.POST, { method: "POST", body: { name: "Open Co", commissionTrigger: "RECURRING", recurringMonths: "" } });
+    expect(open.data).toMatchObject({ commissionTrigger: "RECURRING", recurringMonths: null });
+    // Existing partners are untouched: seeded ones stay on deal won.
+    expect((await prisma.partner.findUniqueOrThrow({ where: { id: w.partner1.id } })).commissionTrigger).toBe("DEAL_WON");
+  });
+
+  it("a monthly-default partner earns on the client's payments, not on the win", async () => {
+    const p = (await call(partners.POST, { method: "POST", body: { name: "Monthly Co", commissionRate: 10 } })).data;
+    const deal = await prisma.deal.create({ data: { name: "Monthly deal", value: 9000, clientId: w.clientA.id, partnerId: p.id, salesRepId: w.admin.id } });
+    await call(dealById.PUT, { method: "PUT", params: { id: deal.id }, body: { stage: "WON" } });
+    expect(await prisma.commission.count({ where: { partnerId: p.id } })).toBe(0);
+    await call(revenue.POST, { method: "POST", body: { year: new Date().getUTCFullYear(), month: new Date().getUTCMonth() + 1, amount: 2000, clientId: w.clientA.id } });
+    const c = await prisma.commission.findMany({ where: { partnerId: p.id } });
+    expect(c.map((x) => x.amount)).toEqual([200]);
+  });
+
   it("admin sets the commission trigger and month limit", async () => {
     const r = await call(partnerById.PUT, { method: "PUT", params: { id: w.partner1.id }, body: { commissionTrigger: "RECURRING", recurringMonths: "12" } });
     expect(r.data).toMatchObject({ commissionTrigger: "RECURRING", recurringMonths: 12 });

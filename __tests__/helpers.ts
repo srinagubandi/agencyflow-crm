@@ -62,8 +62,8 @@ export async function seedWorld() {
   const rep2 = await prisma.user.create({ data: { name: "Rep Two", email: "rep2@test.local", role: "SALES_REP" } });
   const p1User = await prisma.user.create({ data: { name: "Partner One", email: "p1@test.local", role: "PARTNER" } });
   const p2User = await prisma.user.create({ data: { name: "Partner Two", email: "p2@test.local", role: "PARTNER" } });
-  const partner1 = await prisma.partner.create({ data: { name: "Partner One Co", email: "p1co@test.local", commissionRate: 10, userId: p1User.id } });
-  const partner2 = await prisma.partner.create({ data: { name: "Partner Two Co", email: "p2co@test.local", commissionType: "FIXED", commissionRate: 500, userId: p2User.id } });
+  const partner1 = await prisma.partner.create({ data: { name: "Partner One Co", email: "p1co@test.local", commissionRate: 10, commissionTrigger: "DEAL_WON", userId: p1User.id } });
+  const partner2 = await prisma.partner.create({ data: { name: "Partner Two Co", email: "p2co@test.local", commissionType: "FIXED", commissionRate: 500, commissionTrigger: "DEAL_WON", userId: p2User.id } });
   const clientA = await prisma.client.create({ data: { name: "Client A", contacts: { create: [{ name: "Alice", email: "alice@a.test" }] } } });
   const clientB = await prisma.client.create({ data: { name: "Client B", contacts: { create: [{ name: "Bob", email: "bob@b.test" }] } } });
   const dealRep1 = await prisma.deal.create({ data: { name: "Rep1 deal via P1", value: 10000, clientId: clientA.id, salesRepId: rep1.id, partnerId: partner1.id } });

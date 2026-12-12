@@ -61,3 +61,6 @@
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
+
+/* Full-screen overlays (modal backdrops) must never pick up margin from a parent's space-y-* rule. */
+.fixed.inset-0 { margin: 0 !important; }
