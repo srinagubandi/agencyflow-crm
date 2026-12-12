@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { Plus, X, CheckSquare, Square, AlertTriangle, Clock } from "lucide-react";
 import { toast } from "sonner";
+import AddToCalendar from "@/components/AddToCalendar";
 import { format, isPast, isToday } from "date-fns";
 
 const PRIORITY_STYLES: Record<string,string> = {
@@ -120,7 +121,8 @@ export default function TasksPage() {
                   </span>}
                 </div>
               </div>
-              <div className="flex gap-2 shrink-0">
+              <div className="flex gap-2 shrink-0 items-start">
+                {t.dueDate&&!t.completed&&<AddToCalendar uid={`task-${t.id}@crm`} label="Calendar" event={{ allDay: true, date: new Date(t.dueDate).toISOString().slice(0,10), title: t.title, details: [t.description, t.deal?`Deal: ${t.deal.name}`:null, `${typeof window!=="undefined"?window.location.origin:""}/dashboard/tasks`].filter(Boolean).join("\n\n") }}/>}
                 <button onClick={()=>{setEditTask(t);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>
                 <button onClick={()=>del(t.id)} className="text-xs text-destructive hover:underline">Delete</button>
               </div>

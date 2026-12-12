@@ -55,13 +55,19 @@ export default function Timeline({ dealId, clientId, canLog }: { dealId?: string
         </select>
       </div>
       {canLog && dealId && (
-        <form onSubmit={log} className="flex flex-col sm:flex-row gap-2">
+        <form onSubmit={log} className="flex flex-col sm:flex-row sm:items-start gap-2">
           <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Activity type" className="border border-input rounded-lg px-2 h-9 text-sm bg-background">
-            {["NOTE", "CALL", "EMAIL", "MEETING"].map((t) => <option key={t} value={t}>{LABEL[t]}</option>)}
+            {["NOTE", "CALL", "EMAIL", "MEETING"].map((t) => <option key={t} value={t}>{t === "EMAIL" ? "Email (paste)" : LABEL[t]}</option>)}
           </select>
-          <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What happened?" aria-label="Activity notes" maxLength={10000}
-            className="flex-1 border border-input rounded-lg px-3 h-9 text-sm bg-background" />
-          <button disabled={saving || !notes.trim()} className="h-9 px-4 bg-primary text-white rounded-lg text-sm font-medium disabled:opacity-50">Log</button>
+          {type === "EMAIL" ? (
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 10000))} rows={4} aria-label="Activity notes"
+              placeholder="Paste the email here (subject, who it was from, and the message). Up to 10,000 characters."
+              className="flex-1 border border-input rounded-lg px-3 py-2 text-sm bg-background" />
+          ) : (
+            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What happened?" aria-label="Activity notes" maxLength={10000}
+              className="flex-1 border border-input rounded-lg px-3 h-9 text-sm bg-background" />
+          )}
+          <button disabled={saving || !notes.trim()} className="h-9 px-4 bg-primary text-white rounded-lg text-sm font-medium disabled:opacity-50 sm:self-start">{type === "EMAIL" ? "Log email" : "Log"}</button>
         </form>
       )}
       {events === null ? <p className="text-sm text-muted-foreground">Loading…</p> : shown.length === 0 ? (
