@@ -20,7 +20,7 @@ const ALIASES: Record<string, string[]> = {
 
 function mapRow(raw: Record<string, unknown>) {
   const norm: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) norm[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = typeof v === "string" ? v.trim() : v;
+  for (const [k, v] of Object.entries(raw)) norm[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = typeof v === "string" ? v.trim().replace(/^'(?=[=+\-@\t\r])/, "") : v; // undo our export's formula guard
   const out: Record<string, unknown> = {};
   for (const [field, keys] of Object.entries(ALIASES)) {
     const hit = keys.find((k) => norm[k] !== undefined && norm[k] !== "");

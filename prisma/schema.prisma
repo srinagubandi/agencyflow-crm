@@ -69,6 +69,8 @@ model User {
   password       String?
   role           Role                 @default(SALES_REP)
   active         Boolean              @default(true)
+  /// Bumped when the password changes; sessions issued before that stop working.
+  sessionVersion Int                  @default(0)
   accounts       Account[]
   invitesSent    Invite[]             @relation("InvitedBy")
   resetTokens    PasswordResetToken[]

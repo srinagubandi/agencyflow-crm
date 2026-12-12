@@ -18,7 +18,7 @@ import * as leads from "@/app/api/leads/route";
 import * as leadById from "@/app/api/leads/[id]/route";
 import * as invites from "@/app/api/team/invites/route";
 import * as account from "@/app/api/account/route";
-import { assertSafeUrl, flushWebhooks } from "@/lib/webhooks";
+import { assertSafeUrl, flushWebhooks, safeLookup } from "@/lib/webhooks";
 
 let w: Awaited<ReturnType<typeof seedWorld>>;
 let server: http.Server;
@@ -184,6 +184,13 @@ describe("webhooks", () => {
     for (const u of ["https://127.0.0.1/x", "https://localhost/x", "https://10.1.2.3/", "https://169.254.169.254/latest", "https://[::1]/", "https://192.168.0.5", "https://user:pw@example.com/"]) {
       await expect(assertSafeUrl(u)).rejects.toThrow();
     }
+    // IPv4 wrapped in IPv6 (the URL parser rewrites ::ffff:127.0.0.1 as ::ffff:7f00:1), NAT64 and 6to4.
+    for (const u of ["https://[::ffff:127.0.0.1]/", "https://[::ffff:a9fe:a9fe]/", "https://[64:ff9b::a00:1]/", "https://[2002:7f00:1::]/", "https://2130706433/"]) {
+      await expect(assertSafeUrl(u)).rejects.toThrow();
+    }
+    // The connection's own lookup refuses private answers too (DNS rebinding).
+    const err = await new Promise((r) => safeLookup("localhost", {}, (e) => r(e)));
+    expect(String(err)).toMatch(/public addresses/);
     await expect(assertSafeUrl("https://93.184.216.34/hook")).resolves.toBeTruthy();
   });
 

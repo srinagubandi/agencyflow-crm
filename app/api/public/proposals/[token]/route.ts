@@ -15,7 +15,7 @@ type Ctx = { params: { token: string } };
 const GONE = "This proposal link isn't valid any more. Ask your contact for a new one.";
 
 async function load(token: string, req: Request) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",").pop()!.trim() || "local"; // the proxy appends the real client address last
   if (!allow(`proposal:${ip}`, 60, 60_000)) throw new HttpError(429, "Too many requests; try again in a minute");
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new HttpError(404, GONE);
   const p = await prisma.proposal.findUnique({

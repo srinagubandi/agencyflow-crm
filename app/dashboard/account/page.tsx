@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { toast } from "sonner";
+import { signOut, useSession } from "next-auth/react";
 import { errorText } from "@/components/AuthCard";
 
 export default function AccountPage() {
@@ -28,8 +28,9 @@ export default function AccountPage() {
     e.preventDefault();
     if (pw.newPassword !== pw.confirm) return toast.error("New passwords don't match");
     if (await put({ currentPassword: pw.currentPassword, newPassword: pw.newPassword })) {
-      toast.success("Password changed");
+      toast.success("Password changed. Sign in again with your new password.");
       setPw({ currentPassword: "", newPassword: "", confirm: "" });
+      setTimeout(() => signOut({ callbackUrl: "/login" }), 1200);
     }
   }
 

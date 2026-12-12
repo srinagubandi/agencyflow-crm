@@ -14,6 +14,8 @@ export const GET = route(async () => {
     include: { contacts: true, _count: { select: { deals: true } } },
     orderBy: { name: "asc" },
   });
+  // Partners don't get the agency's own custom fields on clients.
+  if (user.role === "PARTNER") return json(clients.map(({ customFields, ...c }) => c));
   return json(clients);
 });
 

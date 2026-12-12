@@ -42,7 +42,11 @@ export default function RevenuePage() {
 
   const monthlyTotals = MONTHS.map((month,i)=>({
     month,
-    total: entries.filter(e=>e.month===i+1&&!e.clientId).reduce((s:number,e:any)=>s+e.amount,0)
+    // The month's overall figure if one was entered, otherwise what the clients paid (never both added together).
+    total: Math.max(
+      entries.filter(e=>e.month===i+1&&!e.clientId).reduce((s:number,e:any)=>s+e.amount,0),
+      entries.filter(e=>e.month===i+1&&e.clientId).reduce((s:number,e:any)=>s+e.amount,0)
+    )
   }));
 
   const clientNames = Array.from(new Set(entries.filter(e=>e.isRecurring&&e.clientId).map(e=>e.client?.name??"Other")));
@@ -122,7 +126,7 @@ export default function RevenuePage() {
       </div>
       {editMode&&role==="ADMIN"&&(
         <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-border"><p className="text-sm font-semibold text-foreground">Edit Monthly Revenue</p><p className="text-xs text-muted-foreground mt-0.5">Enter total revenue per month. For MRR, add per-client entries.</p></div>
+          <div className="p-4 border-b border-border"><p className="text-sm font-semibold text-foreground">Edit Monthly Revenue</p><p className="text-xs text-muted-foreground mt-0.5">Enter each client&apos;s revenue for MRR and partner commissions. Total is only needed for revenue not tied to a client; the chart shows whichever is larger.</p></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted/50"><tr>

@@ -80,11 +80,19 @@ export default function CommissionsPage() {
   };
   const filtered = filter==="all" ? comms : comms.filter(c=>c.status===filter);
   const totals = { Pending:comms.filter(c=>c.status==="Pending").reduce((s:number,c:any)=>s+c.amount,0), Approved:comms.filter(c=>c.status==="Approved").reduce((s:number,c:any)=>s+c.amount,0), Paid:comms.filter(c=>c.status==="Paid").reduce((s:number,c:any)=>s+c.amount,0) };
+  const Actions = ({ c }: { c: any }) => (
+    <div className="flex gap-3">
+      {c.status==="Pending"&&<button onClick={()=>updateStatus(c.id,"Approved")} className="text-xs text-blue-600 hover:underline">Approve</button>}
+      {c.status==="Approved"&&<button onClick={()=>updateStatus(c.id,"Paid")} className="text-xs text-green-600 hover:underline">Mark Paid</button>}
+      <button onClick={()=>{setEditComm(c);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>
+      <button onClick={()=>del(c.id)} className="text-xs text-destructive hover:underline">Delete</button>
+    </div>
+  );
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div><h1 className="text-2xl font-bold text-foreground">Commissions</h1><p className="text-sm text-muted-foreground mt-0.5">Track partner commission payouts</p></div>
-        {role==="PARTNER"&&<a href="/api/commissions/statement" className="flex items-center h-8 px-3 border border-border rounded-lg text-sm font-medium hover:bg-accent">Download statement (CSV)</a>}
+        {role==="PARTNER"&&<a href="/api/commissions/statement" className="flex items-center h-8 px-3 border border-border rounded-lg text-sm font-medium hover:bg-accent">Download statement</a>}
         {role!=="PARTNER"&&<button onClick={()=>{setEditComm(null);setShowModal(true);}} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 active:scale-[0.98] transition-all"><Plus className="w-4 h-4"/>New Commission</button>}
       </div>
       <div className="grid grid-cols-3 gap-4">
@@ -96,24 +104,32 @@ export default function CommissionsPage() {
         ))}
       </div>
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50"><tr>{["Partner","Deal","Amount","Status","Payout Date",""].map(h=><th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>)}</tr></thead>
+        {/* Phones: one card per commission, so amount and status are always visible. */}
+        <ul className="sm:hidden divide-y divide-border">
+          {filtered.map((c:any)=>(
+            <li key={c.id} className="p-4 space-y-1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><p className="font-medium text-foreground truncate">{c.deal?.name??"-"}</p>
+                  {role!=="PARTNER"&&<p className="text-xs text-muted-foreground">{c.partner?.name}</p>}</div>
+                <div className="text-right shrink-0"><p className="font-semibold">{formatCurrency(c.amount)}</p><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[c.status]}`}>{c.status}</span></div>
+              </div>
+              {c.notes&&<p className="text-xs text-muted-foreground">{c.notes}</p>}
+              {c.payoutDate&&<p className="text-xs text-muted-foreground">Paid {format(new Date(c.payoutDate),"MMM d, yyyy")}</p>}
+              {role==="ADMIN"&&<Actions c={c}/>}
+            </li>
+          ))}
+        </ul>
+        <table className="hidden sm:table w-full text-sm">
+          <thead className="bg-muted/50"><tr>{[...(role!=="PARTNER"?["Partner"]:[]),"Deal","Amount","Status","Payout Date",""].map(h=><th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {filtered.map((c:any)=>(
               <tr key={c.id} className="hover:bg-muted/30 transition-colors">
-                <td className="px-4 py-3 font-medium text-foreground">{c.partner?.name??"-"}</td>
-                <td className="px-4 py-3 text-muted-foreground">{c.deal?.name??"-"}</td>
+                {role!=="PARTNER"&&<td className="px-4 py-3 font-medium text-foreground">{c.partner?.name??"-"}</td>}
+                <td className="px-4 py-3 text-muted-foreground"><p>{c.deal?.name??"-"}</p>{c.notes&&<p className="text-xs">{c.notes}</p>}</td>
                 <td className="px-4 py-3 font-semibold text-foreground">{formatCurrency(c.amount)}</td>
                 <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLES[c.status]}`}>{c.status}</span></td>
                 <td className="px-4 py-3 text-muted-foreground">{c.payoutDate?format(new Date(c.payoutDate),"MMM d, yyyy"):"-"}</td>
-                <td className="px-4 py-3">
-                  {role==="ADMIN"&&<div className="flex gap-2">
-                    {c.status==="Pending"&&<button onClick={()=>updateStatus(c.id,"Approved")} className="text-xs text-blue-600 hover:underline">Approve</button>}
-                    {c.status==="Approved"&&<button onClick={()=>updateStatus(c.id,"Paid")} className="text-xs text-green-600 hover:underline">Mark Paid</button>}
-                    <button onClick={()=>{setEditComm(c);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>
-                    <button onClick={()=>del(c.id)} className="text-xs text-destructive hover:underline">Delete</button>
-                  </div>}
-                </td>
+                <td className="px-4 py-3">{role==="ADMIN"&&<Actions c={c}/>}</td>
               </tr>
             ))}
           </tbody>

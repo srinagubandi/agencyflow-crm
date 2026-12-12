@@ -82,6 +82,20 @@ describe("sign-in", () => {
     for (let i = 0; i < 8; i++) await realAuth.verifyLogin("locked@test.local", "x");
     await expect(realAuth.verifyLogin("locked@test.local", "x")).rejects.toThrow(/Too many/);
   });
+  it("a password reset ends sessions issued before it", async () => {
+    const jwt = realAuth.authOptions.callbacks!.jwt! as any;
+    const user = await realAuth.verifyLogin("rep1@test.local", PW);
+    let token = await jwt({ token: {}, user });
+    expect(token.disabled).toBe(false);
+    const { tokenHash, token: raw } = require("@/lib/tokens").newToken();
+    await prisma.passwordResetToken.create({ data: { userId: w.rep1.id, tokenHash, expiresAt: new Date(Date.now() + 60_000) } });
+    const reset = require("@/app/api/password/reset/route");
+    expect((await call(reset.POST, { method: "POST", body: { token: raw, password: "a-brand-new-pass" } })).status).toBe(200);
+    token = await jwt({ token });
+    expect(token.disabled).toBe(true);
+    const fresh = await jwt({ token: {}, user: await realAuth.verifyLogin("rep1@test.local", "a-brand-new-pass") });
+    expect(fresh.disabled).toBe(false);
+  });
   it("session picks up role changes and deactivation on the next request", async () => {
     const jwt = realAuth.authOptions.callbacks!.jwt! as any;
     let token = await jwt({ token: {}, user: { id: w.rep1.id } });

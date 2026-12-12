@@ -236,7 +236,7 @@ describe("retainer revenue", () => {
     expect(r.data.created).toEqual([{ client: "Client A", amount: 2500 }]);
     const e = await prisma.revenueEntry.findFirstOrThrow({ where: { year: 2026, month: 4, clientId: w.clientA.id } });
     expect(e).toMatchObject({ amount: 2500, isRecurring: true });
-    const c = await prisma.commission.findUniqueOrThrow({ where: { autoKey: `rev:${w.dealRep1.id}:2026-04` } });
+    const c = await prisma.commission.findUniqueOrThrow({ where: { autoKey: `rev:${w.partner1.id}:${w.clientA.id}:2026-04` } });
     expect(c.amount).toBe(250);
   });
 
@@ -252,7 +252,7 @@ describe("retainer revenue", () => {
   it("running twice at once creates one entry", async () => {
     await Promise.all(Array.from({ length: 12 }, () => fill(2026, 4)));
     expect(await prisma.revenueEntry.count({ where: { year: 2026, month: 4, clientId: w.clientA.id } })).toBe(1);
-    expect(await prisma.commission.count({ where: { autoKey: { startsWith: `rev:${w.dealRep1.id}:2026-04` } } })).toBe(1);
+    expect(await prisma.commission.count({ where: { autoKey: { startsWith: `rev:${w.partner1.id}:${w.clientA.id}:2026-04` } } })).toBe(1);
   });
 
   it("is admin-only and validates the month", async () => {
