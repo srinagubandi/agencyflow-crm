@@ -20,7 +20,7 @@ export const GET = route(async () => {
   });
   if (user.role === "PARTNER") {
     // Same rule as the deal page: partners don't get the agency's internal notes or fields.
-    return json(deals.map(({ notes, customFields, ...d }) => d));
+    return json(deals.map(({ notes, customFields, probability, ...d }) => d));
   }
   return json(deals);
 });
