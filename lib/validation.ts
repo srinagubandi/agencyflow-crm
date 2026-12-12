@@ -261,3 +261,32 @@ export const webhookUpdate = z.object({
   active: z.boolean().optional(),
   rotateSecret: z.boolean().optional(),
 });
+
+// ---- Phase 4: proposals ----
+export const proposalItem = z.object({
+  description: reqStr(500),
+  quantity: z.coerce.number().finite().gt(0, "Quantity must be more than 0").max(100_000),
+  unitPrice: money(),
+  recurring: z.boolean().default(false),
+});
+const proposalFields = {
+  title: reqStr(200),
+  intro: optText(),
+  terms: optText(),
+  items: z.array(proposalItem).max(100, "At most 100 line items"),
+  discount: money(),
+  validUntil: optDate(),
+};
+export const proposalCreate = z.object({ dealId: reqId(), ...proposalFields, items: proposalFields.items.default([]), discount: money().default(0) });
+export const proposalUpdate = z.object({
+  title: proposalFields.title.optional(),
+  intro: proposalFields.intro,
+  terms: proposalFields.terms,
+  items: proposalFields.items.optional(),
+  discount: money().optional(),
+  validUntil: proposalFields.validUntil,
+});
+export const proposalResponse = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("accept"), name: reqStr(120), agree: z.literal(true, { errorMap: () => ({ message: "Please tick the box to accept" }) }) }),
+  z.object({ action: z.literal("decline"), reason: optStr(1000) }),
+]);

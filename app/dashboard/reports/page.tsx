@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, compactCurrency } from "@/lib/utils";
 import { useCrmConfig } from "@/lib/useCrmConfig";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -67,7 +67,7 @@ export default function ReportsPage() {
                 <BarChart data={data.pipelineByStage.filter((p: any) => p.count > 0 || !stages.find((x) => x.stage === p.stage)?.hidden).map((p: any) => ({ ...p, stage: stageLabel(p.stage) }))} margin={{ left: 8, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+                  <YAxis tickFormatter={compactCurrency} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v: number) => formatCurrency(v)} />
                   <Legend />
                   <Bar dataKey="value" name="Value" fill="#93c5fd" radius={[4, 4, 0, 0]} />

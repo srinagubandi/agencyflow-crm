@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 
-type Actor = { id: string; name?: string | null } | null;
+/** id null = someone without an account (e.g. a client answering a proposal link). */
+type Actor = { id: string | null; name?: string | null } | null;
 
 // Never copied into the log, whatever route passes them in.
 const SECRET_KEYS = new Set(["password", "passwordHash", "hashedPassword", "token", "tokenHash", "logoData", "secret", "keyHash"]);
@@ -30,11 +31,11 @@ export function diff(before: Record<string, any> | null, after: Record<string, a
 export async function audit(actor: Actor, action: string, entity: string, entityId: string | null, summary: string, changes?: Record<string, unknown> | null) {
   try {
     let actorName = actor?.name ?? null;
-    if (actor && !actorName) actorName = (await prisma.user.findUnique({ where: { id: actor.id }, select: { name: true, email: true } }))?.name ?? null;
+    if (actor?.id && !actorName) actorName = (await prisma.user.findUnique({ where: { id: actor.id! }, select: { name: true, email: true } }))?.name ?? null;
     const clean = changes ? Object.fromEntries(Object.entries(changes).filter(([k]) => !SECRET_KEYS.has(k))) : null;
     await prisma.auditLog.create({
       data: {
-        actorId: actor?.id ?? null, actorName, action, entity, entityId, summary: summary.slice(0, 500),
+        actorId: actor?.id || null, actorName, action, entity, entityId, summary: summary.slice(0, 500),
         changes: clean && Object.keys(clean).length ? (clean as any) : undefined,
       },
     });

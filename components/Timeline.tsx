@@ -3,14 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { Phone, Mail, Users, StickyNote, ArrowRightLeft, CheckSquare, DollarSign, Inbox, BarChart2 } from "lucide-react";
+import { Phone, Mail, Users, StickyNote, ArrowRightLeft, CheckSquare, DollarSign, Inbox, BarChart2, FileText } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 const ICON: Record<string, any> = {
   CALL: Phone, EMAIL: Mail, MEETING: Users, NOTE: StickyNote, STAGE_CHANGE: ArrowRightLeft,
-  task: CheckSquare, commission: DollarSign, lead: Inbox, revenue: BarChart2,
+  task: CheckSquare, commission: DollarSign, lead: Inbox, revenue: BarChart2, proposal: FileText,
 };
-const LABEL: Record<string, string> = { CALL: "Call", EMAIL: "Email", MEETING: "Meeting", NOTE: "Note", STAGE_CHANGE: "Stage", task: "Task", commission: "Commission", lead: "Lead", revenue: "Revenue" };
+const LABEL: Record<string, string> = { CALL: "Call", EMAIL: "Email", MEETING: "Meeting", NOTE: "Note", STAGE_CHANGE: "Stage", task: "Task", commission: "Commission", lead: "Lead", revenue: "Revenue", proposal: "Proposal" };
 
 /** Activity timeline for one deal (with a form to log activity) or for a whole client. */
 export default function Timeline({ dealId, clientId, canLog }: { dealId?: string; clientId?: string; canLog?: boolean }) {
@@ -49,6 +49,7 @@ export default function Timeline({ dealId, clientId, canLog }: { dealId?: string
           <option value="stage">Stage changes</option>
           <option value="task">Tasks</option>
           <option value="commission">Commissions</option>
+          <option value="proposal">Proposals</option>
           <option value="lead">Lead</option>
           {clientId && <option value="revenue">Revenue</option>}
         </select>

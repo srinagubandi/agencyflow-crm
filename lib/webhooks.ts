@@ -15,6 +15,9 @@ export const WEBHOOK_EVENTS = [
   "lead.declined",
   "commission.created",
   "commission.updated",
+  "proposal.sent",
+  "proposal.accepted",
+  "proposal.declined",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number] | "ping";
 

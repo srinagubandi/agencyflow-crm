@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { Edit2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Legend, CartesianGrid } from "recharts";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, compactCurrency } from "@/lib/utils";
 
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const COLORS = ["#2E6FA3","#60a5fa","#22c55e","#a78bfa","#f59e0b","#f87171"];
@@ -99,7 +99,7 @@ export default function RevenuePage() {
           <BarChart data={monthlyTotals} margin={{left:8,right:8}}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/>
             <XAxis dataKey="month" tick={{fontSize:11}}/>
-            <YAxis tickFormatter={v=>`$${(v/1000).toFixed(0)}k`} tick={{fontSize:11}}/>
+            <YAxis tickFormatter={compactCurrency} tick={{fontSize:11}}/>
             <Tooltip formatter={(v:number)=>formatCurrency(v)}/>
             <Bar dataKey="total" fill="#2E6FA3" radius={[4,4,0,0]} name="Revenue"/>
           </BarChart>
@@ -112,7 +112,7 @@ export default function RevenuePage() {
             <LineChart data={mrrData} margin={{left:8,right:8}}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/>
               <XAxis dataKey="month" tick={{fontSize:11}}/>
-              <YAxis tickFormatter={v=>`$${(v/1000).toFixed(0)}k`} tick={{fontSize:11}}/>
+              <YAxis tickFormatter={compactCurrency} tick={{fontSize:11}}/>
               <Tooltip formatter={(v:number)=>formatCurrency(v)}/>
               <Legend/>
               {clientNames.map((name,i)=><Line key={name} type="monotone" dataKey={name} stroke={COLORS[i%COLORS.length]} strokeWidth={2} dot={false}/>)}

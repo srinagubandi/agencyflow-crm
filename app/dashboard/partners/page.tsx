@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { Plus, X, Phone, Mail, Percent, DollarSign } from "lucide-react";
+import { Plus, X, Phone, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { formatCurrency } from "@/lib/utils";
 
 function PartnerModal({ partner, onClose, onSaved }: any) {
   const [form, setForm] = useState({ name:partner?.name??"", email:partner?.email??"", phone:partner?.phone??"", commissionType:partner?.commissionType??"PERCENTAGE", commissionRate:partner?.commissionRate??10, commissionTrigger:partner?.commissionTrigger??"DEAL_WON", recurringMonths:partner?.recurringMonths??"" });
@@ -78,9 +79,8 @@ export default function PartnersPage() {
             {p.email&&<p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Mail className="w-3 h-3"/>{p.email}</p>}
             {p.phone&&<p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><Phone className="w-3 h-3"/>{p.phone}</p>}
             <div className="mt-3 flex items-center gap-2">
-              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{p.commissionType}</span>
-              <span className="text-sm font-bold text-foreground flex items-center gap-0.5">
-                {p.commissionType==="PERCENTAGE"?<Percent className="w-3 h-3"/>:<DollarSign className="w-3 h-3"/>}{p.commissionRate}
+              <span className="text-sm font-bold text-foreground" data-testid="partner-rate">
+                {p.commissionType==="PERCENTAGE"?`${p.commissionRate}%`:formatCurrency(p.commissionRate)}
               </span>
               <span className="text-xs text-muted-foreground">{p.commissionTrigger==="RECURRING"?`monthly${p.recurringMonths?` × ${p.recurringMonths}`:""}`:p.commissionTrigger==="LEAD_ACCEPTED"?"per accepted lead":"per won deal"}</span>
             </div>
