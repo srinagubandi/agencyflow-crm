@@ -18,6 +18,21 @@ export default function RevenuePage() {
   const [clients, setClients] = useState<any[]>([]);
   const [editMode, setEditMode] = useState(false);
   const [editValues, setEditValues] = useState<Record<string,number>>({});
+  const [fillMonth, setFillMonth] = useState(new Date().getMonth()+1);
+  const [filling, setFilling] = useState(false);
+
+  const fillRetainers = async () => {
+    setFilling(true);
+    const r = await fetch("/api/revenue/retainers", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ year, month: fillMonth }) });
+    setFilling(false);
+    const d = await r.json().catch(()=>null);
+    if (!r.ok || !d) { toast.error(d?.error ?? "Could not fill retainers"); return; }
+    const parts = [`${d.created.length} client${d.created.length===1?"":"s"} added`];
+    if (d.skipped.length) parts.push(`${d.skipped.length} already had revenue`);
+    if (!d.created.length && !d.skipped.length) parts.splice(0, 1, "No won deals with a monthly retainer");
+    toast.success(`${MONTHS[fillMonth-1]} ${year}: ${parts.join(", ")}`);
+    load();
+  };
 
   const load = useCallback(async () => {
     const [e,c] = await Promise.all([fetch(`/api/revenue?year=${year}`).then(r=>r.json()),fetch("/api/clients").then(r=>r.json())]);
@@ -66,6 +81,18 @@ export default function RevenuePage() {
           </>}
         </div>
       </div>
+      {role==="ADMIN" && (
+        <div className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-foreground">Fill from retainers</p>
+            <p className="text-xs text-muted-foreground">Adds each client&apos;s monthly retainer from won deals for the month. Months you&apos;ve already entered aren&apos;t touched. Partner commissions on recurring revenue follow automatically.</p>
+          </div>
+          <select aria-label="Month to fill" className="border border-input rounded-lg px-3 py-1.5 text-sm bg-background" value={fillMonth} onChange={e=>setFillMonth(Number(e.target.value))}>
+            {MONTHS.map((m,i)=><option key={m} value={i+1}>{m} {year}</option>)}
+          </select>
+          <button onClick={fillRetainers} disabled={filling} className="h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium disabled:opacity-50">{filling?"Filling…":"Fill"}</button>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-xl p-5">
         <h2 className="text-sm font-semibold text-foreground mb-4">Monthly Revenue — {year}</h2>
         <ResponsiveContainer width="100%" height={240}>

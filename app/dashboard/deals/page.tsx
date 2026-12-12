@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Plus, LayoutGrid, List, Search, X, Calendar, ChevronDown } from "lucide-react";
+import { Plus, LayoutGrid, List, Search, X, Calendar, ChevronDown, Download } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { formatCurrency, DEAL_STAGES, type DealStage, STAGE_PROBABILITY } from "@/lib/utils";
@@ -19,48 +20,13 @@ const STAGE_BORDER: Record<DealStage,string> = {
   NEGOTIATION:"border-t-purple-400",WON:"border-t-green-500",LOST:"border-t-red-400"
 };
 
-function ActivityPanel({ dealId, userId }: { dealId: string; userId: string }) {
-  const [acts, setActs] = useState<any[]>([]);
-  const [type, setType] = useState("NOTE");
-  const [notes, setNotes] = useState("");
-  const load = useCallback(() => fetch(`/api/deals/${dealId}`).then(r=>r.json()).then(d=>setActs(d?.activities??[])), [dealId]);
-  useEffect(() => { load(); }, [load]);
-  const log = async () => {
-    if (!notes.trim()) return;
-    const r = await fetch("/api/activities", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ dealId, type, notes }) });
-    if (!r.ok) { toast.error("Could not log activity"); return; }
-    setNotes(""); load();
-    toast.success("Activity logged");
-  };
-  const ICONS: Record<string,string> = { CALL:"📞", EMAIL:"✉️", MEETING:"🤝", NOTE:"📝" };
-  return (
-    <div className="mt-3 space-y-2 border-t border-border pt-3">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Activity Log</p>
-      <div className="flex gap-1.5">
-        <select className="border border-input rounded px-2 py-1 text-xs bg-background text-foreground" value={type} onChange={e=>setType(e.target.value)}>
-          {["CALL","EMAIL","MEETING","NOTE"].map(t=><option key={t} value={t}>{t}</option>)}
-        </select>
-        <input className="flex-1 border border-input rounded px-2 py-1 text-xs bg-background text-foreground" placeholder="Add note..." value={notes} onChange={e=>setNotes(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")log();}} />
-        <button onClick={log} className="px-2 py-1 bg-primary text-white rounded text-xs font-medium hover:bg-primary/90">Log</button>
-      </div>
-      <div className="space-y-1.5 max-h-40 overflow-y-auto">
-        {acts.map((a:any)=>(
-          <div key={a.id} className="flex gap-2 text-xs">
-            <span className="shrink-0">{ICONS[a.type]}</span>
-            <div><p className="text-foreground">{a.notes}</p><p className="text-muted-foreground">{a.user?.name} · {format(new Date(a.createdAt),"MMM d, h:mm a")}</p></div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DealModal({ deal, clients, users, partners, role, userId, onClose, onSaved }: any) {
   const [form, setForm] = useState({
     name: deal?.name??"", value: deal?.value??0, stage: deal?.stage??"LEAD",
     closeDate: deal?.closeDate ? format(new Date(deal.closeDate),"yyyy-MM-dd") : "",
     notes: deal?.notes??"", clientId: deal?.clientId??(clients[0]?.id??""),
-    salesRepId: deal?.salesRepId??userId, partnerId: deal?.partnerId??""
+    salesRepId: deal?.salesRepId??userId, partnerId: deal?.partnerId??"",
+    monthlyValue: deal?.monthlyValue ?? ""
   });
   const [saving, setSaving] = useState(false);
   const submit = async (e: React.FormEvent) => {
@@ -89,6 +55,9 @@ function DealModal({ deal, clients, users, partners, role, userId, onClose, onSa
               <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.stage} onChange={e=>setForm(f=>({...f,stage:e.target.value}))}>
                 {DEAL_STAGES.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
           </div>
+          <div><label className="text-xs font-medium text-muted-foreground" htmlFor="deal-monthly">Monthly retainer ($, optional)</label>
+            <input id="deal-monthly" type="number" min="0" step="0.01" placeholder="e.g. 2500" className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.monthlyValue} onChange={e=>setForm(f=>({...f,monthlyValue:e.target.value}))} />
+            <p className="text-[11px] text-muted-foreground mt-1">Once won, this fills the client&apos;s monthly revenue from the Revenue page.</p></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="text-xs font-medium text-muted-foreground">Client *</label>
               <select className="mt-1 w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring" value={form.clientId} onChange={e=>setForm(f=>({...f,clientId:e.target.value}))}>
@@ -126,7 +95,6 @@ export default function DealsPage() {
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editDeal, setEditDeal] = useState<any>(null);
-  const [expandedDeal, setExpandedDeal] = useState<string|null>(null);
 
   const load = useCallback(async () => {
     // Partners only need their deals; the staff lists are for the edit form.
@@ -178,6 +146,7 @@ export default function DealsPage() {
             <button onClick={()=>setView("kanban")} className={`p-1.5 ${view==="kanban"?"bg-primary text-white":"hover:bg-accent"}`}><LayoutGrid className="w-4 h-4"/></button>
             <button onClick={()=>setView("list")} className={`p-1.5 ${view==="list"?"bg-primary text-white":"hover:bg-accent"}`}><List className="w-4 h-4"/></button>
           </div>
+          <a href="/api/export/deals" className="flex items-center gap-1.5 h-8 px-3 border border-border rounded-lg text-sm hover:bg-accent"><Download className="w-4 h-4"/>Export CSV</a>
           {role!=="PARTNER" && (
             <button onClick={()=>{setEditDeal(null);setShowModal(true);}} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 active:scale-[0.98] transition-all">
               <Plus className="w-4 h-4"/>New Deal
@@ -203,8 +172,10 @@ export default function DealsPage() {
                     <div key={d.id} className="bg-card border border-border rounded-lg p-3 shadow-sm cursor-grab active:cursor-grabbing"
                       draggable={role!=="PARTNER"} onDragStart={e=>e.dataTransfer.setData("dealId",d.id)}>
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-foreground leading-tight">{d.name}</p>
-                        <button onClick={()=>{setEditDeal(d);setShowModal(true);}} className="p-0.5 rounded hover:bg-accent shrink-0"><ChevronDown className="w-3.5 h-3.5 text-muted-foreground"/></button>
+                        {role!=="PARTNER"
+                          ? <Link href={`/dashboard/deals/${d.id}`} className="text-sm font-medium text-foreground leading-tight hover:text-primary hover:underline">{d.name}</Link>
+                          : <p className="text-sm font-medium text-foreground leading-tight">{d.name}</p>}
+                        {role!=="PARTNER" && <button onClick={()=>{setEditDeal(d);setShowModal(true);}} aria-label="Edit deal" className="p-0.5 rounded hover:bg-accent shrink-0"><ChevronDown className="w-3.5 h-3.5 text-muted-foreground"/></button>}
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">{d.client?.name}</p>
                       <div className="flex items-center justify-between mt-2">
@@ -212,10 +183,6 @@ export default function DealsPage() {
                         <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{d.probability}%</span>
                       </div>
                       {d.closeDate && <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Calendar className="w-3 h-3"/>{format(new Date(d.closeDate),"MMM d, yyyy")}</p>}
-                      <button onClick={()=>setExpandedDeal(expandedDeal===d.id?null:d.id)} className="text-xs text-primary mt-2 hover:underline">
-                        {expandedDeal===d.id?"Hide activity":"Show activity"}
-                      </button>
-                      {expandedDeal===d.id && <ActivityPanel dealId={d.id} userId={userId}/>}
                     </div>
                   ))}
                 </div>
@@ -230,7 +197,7 @@ export default function DealsPage() {
             <tbody className="divide-y divide-border">
               {filtered.map(d=>(
                 <tr key={d.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3 font-medium text-foreground">{d.name}</td>
+                  <td className="px-4 py-3 font-medium text-foreground">{role!=="PARTNER" ? <Link href={`/dashboard/deals/${d.id}`} className="hover:text-primary hover:underline">{d.name}</Link> : d.name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{d.client?.name??"-"}</td>
                   <td className="px-4 py-3 font-semibold text-foreground">{formatCurrency(d.value)}</td>
                   <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STAGE_COLORS[d.stage as DealStage]}`}>{d.stage}</span></td>
@@ -238,7 +205,7 @@ export default function DealsPage() {
                   <td className="px-4 py-3 text-muted-foreground">{d.closeDate?format(new Date(d.closeDate),"MMM d, yyyy"):"-"}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
-                      <button onClick={()=>{setEditDeal(d);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>
+                      {role!=="PARTNER" && <button onClick={()=>{setEditDeal(d);setShowModal(true);}} className="text-xs text-primary hover:underline">Edit</button>}
                       {role==="ADMIN" && <button onClick={()=>deleteDeal(d.id)} className="text-xs text-destructive hover:underline">Delete</button>}
                     </div>
                   </td>

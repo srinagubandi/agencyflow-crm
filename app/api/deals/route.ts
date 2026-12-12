@@ -34,9 +34,10 @@ export const POST = route(async (req) => {
       // Only admins may create a deal on someone else's behalf.
       salesRepId: user.role === "ADMIN" && body.salesRepId ? body.salesRepId : user.id,
       partnerId: body.partnerId ?? null,
+      monthlyValue: body.monthlyValue ?? null,
     },
     include: { client: { select: { id: true, name: true } }, salesRep: { select: { id: true, name: true } } },
   });
-  if (deal.stage === "WON") await onDealStageChange(deal.id, null, "WON");
+  await onDealStageChange(deal.id, null, deal.stage, user.id);
   return json(deal, 201);
 });

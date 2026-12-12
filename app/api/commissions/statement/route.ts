@@ -1,13 +1,8 @@
 import { prisma } from "@/lib/db";
+import { csvCell } from "@/lib/csv";
 import { HttpError, partnerFor, requireRole, requireUser, route } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-
-const csvCell = (v: unknown) => {
-  let s = v === null || v === undefined ? "" : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 
 /** CSV commission statement: partners get their own; admins pass ?partnerId=. Optional ?from=&to= (YYYY-MM-DD). */
 export const GET = route(async (req) => {

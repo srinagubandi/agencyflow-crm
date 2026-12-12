@@ -10,6 +10,9 @@ export const optEmail = () => z.preprocess(emptyToNull, z.string().trim().email(
 export const optId = () => z.preprocess(emptyToNull, z.string().min(1).max(100).nullable()).optional();
 export const reqId = () => z.string().min(1).max(100);
 export const money = () => z.coerce.number().finite().min(0).max(1_000_000_000);
+export const optMoney = () =>
+  z.preprocess((v) => { const e = emptyToNull(v); return e === null || e === undefined ? e : Number(e); },
+    z.number({ invalid_type_error: "Must be a number" }).finite().min(0).max(1_000_000_000).nullable()).optional();
 export const optDate = () =>
   z
     .preprocess((v) => {
@@ -51,6 +54,7 @@ export const dealCreate = z.object({
   clientId: reqId(),
   salesRepId: optId(),
   partnerId: optId(),
+  monthlyValue: optMoney(),
 });
 export const dealUpdate = z.object({
   name: reqStr().optional(),
@@ -61,6 +65,7 @@ export const dealUpdate = z.object({
   clientId: reqId().optional(),
   salesRepId: optId(),
   partnerId: optId(),
+  monthlyValue: optMoney(),
 });
 
 export const activityCreate = z.object({ dealId: reqId(), type: ACTIVITY_TYPE.default("NOTE"), notes: reqStr(10000) });
@@ -190,3 +195,24 @@ export const leadDecision = z.discriminatedUnion("action", [
 ]);
 
 export const notificationsRead = z.object({ ids: z.array(z.string().max(100)).max(500).optional(), all: z.boolean().optional() });
+
+// ---- Phase 3: import, retainers ----
+export const importClientRow = z.object({
+  name: reqStr(),
+  website: optStr(),
+  phone: optStr(50),
+  address: optStr(),
+  linkedin: optStr(),
+  contactName: optStr(200),
+  contactEmail: optEmail(),
+  contactPhone: optStr(50),
+  contactRole: optStr(100),
+});
+export const importClients = z.object({
+  rows: z.array(z.record(z.unknown())).min(1, "No rows").max(2000, "At most 2,000 rows per import"),
+  dryRun: z.boolean().default(false),
+});
+export const retainerFill = z.object({
+  year: z.coerce.number().int().min(2000).max(2100),
+  month: z.coerce.number().int().min(1).max(12),
+});

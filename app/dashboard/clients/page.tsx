@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { Plus, Search, ChevronDown, ChevronUp, X, Globe, Linkedin, Phone, Mail, MapPin } from "lucide-react";
+import Link from "next/link";
+import ImportClients from "@/components/ImportClients";
+import { Plus, Search, ChevronDown, ChevronUp, X, Globe, Linkedin, Phone, Mail, MapPin, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 function ClientModal({ client, onClose, onSaved }: any) {
@@ -81,6 +83,7 @@ export default function ClientsPage() {
   const [showContact, setShowContact] = useState(false);
   const [editContact, setEditContact] = useState<any>(null);
   const [contactClientId, setContactClientId] = useState<string>("");
+  const [showImport, setShowImport] = useState(false);
 
   const load = useCallback(() => fetch("/api/clients").then(r=>r.json()).then(d=>setClients(Array.isArray(d)?d:[])), []);
   useEffect(() => { load(); }, [load]);
@@ -108,9 +111,12 @@ export default function ClientsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold text-foreground">Clients</h1><p className="text-sm text-muted-foreground mt-0.5">{clients.length} total clients</p></div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <div className="relative"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground"/>
             <input placeholder="Search clients..." value={search} onChange={e=>setSearch(e.target.value)} className="pl-8 pr-3 h-8 border border-input rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring w-44"/></div>
+          <a href="/api/export/clients" className="flex items-center gap-1.5 h-8 px-3 border border-border rounded-lg text-sm hover:bg-accent"><Download className="w-4 h-4"/>Clients CSV</a>
+          <a href="/api/export/contacts" className="flex items-center gap-1.5 h-8 px-3 border border-border rounded-lg text-sm hover:bg-accent"><Download className="w-4 h-4"/>Contacts CSV</a>
+          {role==="ADMIN" && <button onClick={()=>setShowImport(true)} className="flex items-center gap-1.5 h-8 px-3 border border-border rounded-lg text-sm hover:bg-accent"><Upload className="w-4 h-4"/>Import CSV</button>}
           <button onClick={()=>{setEditClient(null);setShowClient(true);}} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 active:scale-[0.98] transition-all"><Plus className="w-4 h-4"/>New Client</button>
         </div>
       </div>
@@ -119,7 +125,7 @@ export default function ClientsPage() {
           <div key={c.id} className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="p-4 flex items-center justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-foreground">{c.name}</p>
+                <Link href={`/dashboard/clients/${c.id}`} className="font-semibold text-foreground hover:text-primary hover:underline">{c.name}</Link>
                 <div className="flex items-center gap-3 mt-1 flex-wrap">
                   {c.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3"/>{c.phone}</span>}
                   {c.address && <span className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3"/>{c.address}</span>}
@@ -168,6 +174,7 @@ export default function ClientsPage() {
         {filtered.length===0&&<div className="py-16 text-center text-muted-foreground">No clients found</div>}
       </div>
       {showClient&&<ClientModal client={editClient} onClose={()=>{setShowClient(false);setEditClient(null);}} onSaved={load}/>}
+      {showImport&&<ImportClients onClose={()=>setShowImport(false)} onDone={load}/>}
       {showContact&&<ContactModal clientId={contactClientId} contact={editContact} onClose={()=>{setShowContact(false);setEditContact(null);}} onSaved={()=>loadDetail(contactClientId)}/>}
     </div>
   );

@@ -31,10 +31,19 @@ async function announce(partnerId: string, amount: number, why: string) {
  * DEAL_WON partners, creates the commission. Leaving WON removes an automatic
  * commission that is still Pending (approved or paid ones are left for an admin).
  */
-export async function onDealStageChange(dealId: string, before: string | null, after: string) {
+export async function onDealStageChange(dealId: string, before: string | null, after: string, actorId?: string) {
   if (before === after) return;
   const deal = await prisma.deal.findUnique({ where: { id: dealId }, include: { partner: true } });
   if (!deal) return;
+  if (actorId) {
+    const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+    await prisma.activity.create({
+      data: { dealId, userId: actorId, type: "STAGE_CHANGE", notes: before ? `Moved from ${label(before)} to ${label(after)}` : `Created in ${label(after)}` },
+    });
+  }
+  // Reports date lost deals by lostAt; leaving Lost clears it.
+  if (after === "LOST" && !deal.lostAt) await prisma.deal.update({ where: { id: dealId }, data: { lostAt: new Date() } });
+  else if (before === "LOST" && after !== "LOST") await prisma.deal.update({ where: { id: dealId }, data: { lostAt: null } });
   if (after === "WON") {
     if (!deal.wonAt) await prisma.deal.update({ where: { id: dealId }, data: { wonAt: new Date() } });
     const pUid = await partnerUserId(deal.partnerId);
