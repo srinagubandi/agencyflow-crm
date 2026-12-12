@@ -32,6 +32,9 @@ export async function call(handler: Function, opts: Opts = {}) {
 
 export async function resetData() {
   await prisma.$transaction([
+    prisma.webhookDelivery.deleteMany(),
+    prisma.webhook.deleteMany(),
+    prisma.apiKey.deleteMany(),
     prisma.auditLog.deleteMany(),
     prisma.customField.deleteMany(),
     prisma.notification.deleteMany(),

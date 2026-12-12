@@ -84,6 +84,7 @@ model User {
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   auditEntries   AuditLog[]           @relation("AuditActor")
+  apiKeys        ApiKey[]             @relation("ApiKeys")
 }
 
 model Account {
@@ -385,4 +386,47 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([entity, entityId])
+}
+
+/// A key for the REST API. It acts as the admin who created it; only a hash is stored.
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  prefix     String    @unique
+  keyHash    String    @unique
+  userId     String
+  user       User      @relation("ApiKeys", fields: [userId], references: [id], onDelete: Cascade)
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+/// An outgoing webhook: the app POSTs signed JSON to `url` when subscribed events happen.
+model Webhook {
+  id              String            @id @default(cuid())
+  url             String
+  secret          String
+  events          String[]
+  active          Boolean           @default(true)
+  failureCount    Int               @default(0)
+  lastStatus      Int?
+  lastError       String?
+  lastDeliveredAt DateTime?
+  createdById     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  deliveries      WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id         String   @id @default(cuid())
+  webhookId  String
+  webhook    Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  event      String
+  status     Int?
+  error      String?
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([webhookId, createdAt])
 }

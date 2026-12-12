@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { dealScope, findScopedDeal, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { commissionCreate } from "@/lib/validation";
 import { audit } from "@/lib/audit";
+import { emit } from "@/lib/webhooks";
 
 export const GET = route(async () => {
   const user = await requireUser();
@@ -39,5 +40,6 @@ export const POST = route(async (req) => {
     include: { deal: { select: { name: true } }, partner: { select: { name: true } } },
   });
   await audit(user, "create", "Commission", commission.id, `Added ${commission.status.toLowerCase()} commission of ${commission.amount} for ${commission.partner.name} on ${commission.deal.name}`);
+  emit("commission.created", { id: commission.id, dealId: commission.dealId, partnerId: commission.partnerId, amount: commission.amount, status: commission.status, notes: commission.notes, automatic: false });
   return json(commission, 201);
 });

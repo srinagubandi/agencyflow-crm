@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { emit } from "@/lib/webhooks";
 import { assertStaffUser, HttpError, json, notFound, parseBody, partnerFor, requireRole, requireUser, route } from "@/lib/api";
 import { onLeadAccepted } from "@/lib/commissions";
 import { notify, partnerUserId } from "@/lib/notify";
@@ -33,6 +34,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
     const uid = await partnerUserId(lead.partnerId);
     if (uid) await notify([uid], { title: `Lead not accepted: ${lead.companyName}`, body: body.reason, link: "/dashboard/leads", email: true });
     await audit(user, "reject", "Lead", lead.id, `Declined lead ${lead.companyName}`, { reason: body.reason });
+    emit("lead.declined", { id: lead.id, companyName: lead.companyName, partnerId: lead.partnerId, reason: body.reason });
     return json({ status: "REJECTED" });
   }
 
@@ -72,6 +74,8 @@ export const POST = route<Ctx>(async (req, { params }) => {
   });
 
   await audit(user, "accept", "Lead", lead.id, `Accepted lead ${lead.companyName}; created deal ${deal.name}`);
+  emit("lead.accepted", { id: lead.id, companyName: lead.companyName, partnerId: lead.partnerId, dealId: deal.id, clientId: deal.clientId });
+  emit("deal.created", { id: deal.id, name: deal.name, value: deal.value, stage: deal.stage, clientId: deal.clientId, salesRepId: deal.salesRepId, partnerId: deal.partnerId, leadId: lead.id });
   await onLeadAccepted(lead.id);
   const uid = await partnerUserId(lead.partnerId);
   if (uid) await notify([uid], { title: `Lead accepted: ${lead.companyName}`, link: "/dashboard/leads", email: true });

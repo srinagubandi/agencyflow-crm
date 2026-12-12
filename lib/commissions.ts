@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { adminIds, notify, partnerUserId } from "@/lib/notify";
 import { formatCurrency } from "@/lib/utils";
 import { getStages } from "@/lib/stages";
+import { emit } from "@/lib/webhooks";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -14,7 +15,9 @@ export function commissionAmount(partner: Pick<Partner, "commissionType" | "comm
 /** Creates a commission once per event key; returns null if it already exists. */
 async function createOnce(data: { dealId: string; partnerId: string; amount: number; notes: string; autoKey: string }) {
   try {
-    return await prisma.commission.create({ data: { ...data, status: "Pending" } });
+    const c = await prisma.commission.create({ data: { ...data, status: "Pending" } });
+    emit("commission.created", { id: c.id, dealId: c.dealId, partnerId: c.partnerId, amount: c.amount, status: c.status, notes: c.notes, automatic: true });
+    return c;
   } catch (e: any) {
     if (e?.code === "P2002") return null; // already created for this event
     throw e;
@@ -36,6 +39,10 @@ export async function onDealStageChange(dealId: string, before: string | null, a
   if (before === after) return;
   const deal = await prisma.deal.findUnique({ where: { id: dealId }, include: { partner: true } });
   if (!deal) return;
+  const hookData = { id: deal.id, name: deal.name, value: deal.value, clientId: deal.clientId, partnerId: deal.partnerId, salesRepId: deal.salesRepId, from: before, to: after };
+  if (before) emit("deal.stage_changed", hookData);
+  if (after === "WON") emit("deal.won", hookData);
+  if (after === "LOST") emit("deal.lost", hookData);
   if (actorId) {
     const stages = await getStages();
     const label = (s: string) => stages.find((x) => x.stage === s)?.label ?? s;

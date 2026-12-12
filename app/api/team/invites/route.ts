@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { HttpError, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { HttpError, json, parseBody, requireRole, requireUser, route, requireBrowserSession } from "@/lib/api";
 import { issueInviteLink } from "@/lib/team";
 import { newToken } from "@/lib/tokens";
 import { inviteCreate } from "@/lib/validation";
@@ -8,6 +8,7 @@ import { inviteCreate } from "@/lib/validation";
 export const POST = route(async (req) => {
   const user = await requireUser();
   requireRole(user, "ADMIN");
+  requireBrowserSession(user); // an API key can't add, change or reset people
   const body = await parseBody(req, inviteCreate);
 
   const existing = await prisma.user.findFirst({ where: { email: { equals: body.email, mode: "insensitive" } } });
