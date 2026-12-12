@@ -7,8 +7,9 @@ import { useTheme } from "@/components/ThemeProvider";
 import {
   LayoutDashboard, TrendingUp, Users, Handshake,
   DollarSign, CheckSquare, BarChart2, LogOut,
-  Menu, X, Sun, Moon, ChevronRight
+  Menu, X, Sun, Moon, ChevronRight, UserCog, Settings, UserCircle
 } from "lucide-react";
+import { BrandMark, useBranding } from "@/components/Branding";
 
 const NAV = [
   { href:"/dashboard",             label:"Dashboard",   icon:LayoutDashboard, roles:["ADMIN","SALES_REP","PARTNER"] },
@@ -18,26 +19,30 @@ const NAV = [
   { href:"/dashboard/commissions", label:"Commissions", icon:DollarSign,      roles:["ADMIN","SALES_REP","PARTNER"] },
   { href:"/dashboard/tasks",       label:"Tasks",       icon:CheckSquare,     roles:["ADMIN","SALES_REP"] },
   { href:"/dashboard/revenue",     label:"Revenue",     icon:BarChart2,       roles:["ADMIN"] },
+  { href:"/dashboard/team",        label:"Team",        icon:UserCog,         roles:["ADMIN"] },
+  { href:"/dashboard/settings",    label:"Settings",    icon:Settings,        roles:["ADMIN"] },
+  { href:"/dashboard/account",     label:"My Account",  icon:UserCircle,      roles:["ADMIN","SALES_REP","PARTNER"] },
 ];
 
 export default function CrmSidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const { theme, toggle } = useTheme();
+  const branding = useBranding();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const role = (session?.user as any)?.role ?? "SALES_REP";
+  const role = (session?.user as any)?.role ?? "";
   const filtered = NAV.filter(n => n.roles.includes(role));
 
   const SidebarInner = () => (
     <div className="flex flex-col h-full bg-sidebar border-r border-sidebar-border">
       {/* Logo */}
       <div className={`flex items-center gap-3 px-4 h-16 border-b border-sidebar-border shrink-0 ${collapsed?"justify-center":""}`}>
-        <img src="/logo.png" alt="Health Scale Digital" className="h-8 w-auto object-contain shrink-0" />
+        <BrandMark size={32} branding={branding} />
         {!collapsed && (
-          <div>
-            <p className="text-sm font-bold text-foreground leading-tight">AgencyFlow</p>
-            <p className="text-[10px] text-muted-foreground">Health Scale Digital CRM</p>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-foreground leading-tight truncate">{branding.agencyName}</p>
+            <p className="text-[10px] text-muted-foreground">CRM</p>
           </div>
         )}
         <button onClick={() => setCollapsed(c=>!c)} className="ml-auto p-1 rounded hover:bg-accent hidden lg:block">

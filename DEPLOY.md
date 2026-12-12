@@ -1,4 +1,4 @@
-# AgencyFlow CRM — Deployment Guide
+# CRM — Deployment Guide
 
 > **Stack:** Next.js 14 · Prisma · PostgreSQL · NextAuth (Credentials) · Railway  
 > **Zero Manus dependencies** — fully self-hosted on Railway.
@@ -32,9 +32,12 @@ In your Railway service → **Variables**, add:
 | `NODE_ENV` | `production` |
 | `PORT` | `8080` |
 | `NEXTAUTH_URL` | `https://your-railway-domain.up.railway.app` |
-| `NEXTAUTH_SECRET` | Run: `openssl rand -base64 32` |
-| `ADMIN_EMAIL` | `sri@healthscaledigital.com` |
-| `ADMIN_PASSWORD` | Your chosen secure password |
+| `NEXTAUTH_SECRET` | Run: `openssl rand -base64 32` (different for every copy) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional, to email invites and password resets |
+
+No admin email or password goes in variables. On first visit, a new copy shows a
+**setup screen**: enter the agency name and create the first admin. After that the
+setup screen is closed for good, and everyone else joins through **Team → Invite**.
 
 ### 1d. Database migrations
 
@@ -59,18 +62,13 @@ partner, and check what each may see and change. GitHub Actions runs them on eve
 
 ---
 
-## 2. Login
+## 2. Logins
 
-Navigate to your Railway URL and sign in with:
-- **Email:** `sri@healthscaledigital.com`
-- **Password:** The value you set for `ADMIN_PASSWORD`
-
-To add more users, insert them directly into the database with a bcrypt-hashed password:
-```sql
--- Generate hash first: node -e "const b=require('bcryptjs'); b.hash('password',12).then(console.log)"
-INSERT INTO "User" (id, name, email, password, role, "createdAt", "updatedAt")
-VALUES (gen_random_uuid(), 'Name', 'email@example.com', '<bcrypt_hash>', 'SALES_REP', now(), now());
-```
+- Each person has their own login. Admins invite staff and partners from **Team**.
+- Forgot password: if email is configured, use "Forgot your password?" on the sign-in
+  page; otherwise an admin creates a reset link from **Team**.
+- Change your own name or password under **My Account**.
+- Agency name and logo: **Settings** (admins).
 
 ---
 
@@ -135,14 +133,11 @@ npm run dev
 
 | Role | Access |
 |---|---|
-| **ADMIN** (`sri@healthscaledigital.com`) | Full access — all modules, delete, revenue editing |
+| **ADMIN** | Full access — all modules, delete, revenue editing |
 | **SALES_REP** | Deals, Clients, Commissions (view), Tasks |
 | **PARTNER** | Deals (own), Commissions (own) — read-only |
 
-To promote a user to a different role:
-```sql
-UPDATE "User" SET role = 'ADMIN' WHERE email = 'user@example.com';
-```
+Change a staff member's role, deactivate someone, or send a reset link from **Team**.
 
 ---
 
@@ -151,8 +146,8 @@ UPDATE "User" SET role = 'ADMIN' WHERE email = 'user@example.com';
 | Tag | Description |
 |---|---|
 | `v1.0.0` | Initial release — all 7 CRM modules |
-| `v1.1.0` | Switched to email/password auth, Health Scale Digital branding |
+| `v1.1.0` | Switched to email/password auth |
+| `v2.0.0` | Standalone: setup screen, personal logins, invites, agency branding from Settings |
 
 ---
 
-*Questions? Contact sri@healthscaledigital.com*

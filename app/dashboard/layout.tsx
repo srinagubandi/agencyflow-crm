@@ -1,5 +1,5 @@
 "use client";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import CrmSidebar from "@/components/CrmSidebar";
@@ -9,9 +9,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { data: session, status } = useSession();
   const router = useRouter();
 
+  // A session without a role means the account was deactivated or deleted.
+  const disabled = status === "authenticated" && !(session?.user as any)?.role;
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
-  }, [status, router]);
+    if (disabled) signOut({ callbackUrl: "/login" });
+  }, [status, disabled, router]);
 
   if (status === "loading") {
     return (
@@ -20,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
     );
   }
-  if (!session) return null;
+  if (!session || disabled) return null;
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">

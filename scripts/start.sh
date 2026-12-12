@@ -1,7 +1,9 @@
 #!/bin/sh
-# Production start: migrate, seed admin logins (if configured), then serve.
+# Production start: migrate, optionally load demo data, then serve.
 # A failed migration stops the deploy instead of starting on a broken schema.
 set -e
 node scripts/migrate.js
-npm run db:seed || echo "Seed failed; continuing so the app still starts."
+if [ "$SEED_DEMO_DATA" = "true" ]; then
+  npm run db:seed || echo "Demo seed failed; continuing so the app still starts."
+fi
 exec node_modules/.bin/next start -p "${PORT:-8080}"

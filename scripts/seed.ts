@@ -1,42 +1,18 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding admin users...");
-
-  // All admin users share one password from ADMIN_PASSWORD env var
-  // No fallback: this repo is public, so a default password would be a known login.
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) {
-    console.warn("ADMIN_PASSWORD is not set; skipping seed so no admin gets a default password.");
+  // Sample data for local or staging copies only. Real users are created through
+  // the first-run setup screen and invites, never by this script.
+  if (process.env.SEED_DEMO_DATA !== "true") {
+    console.log("SEED_DEMO_DATA is not true; nothing to seed.");
     return;
   }
-  const hashedPassword = await bcrypt.hash(adminPassword, 12);
-
-  // Seed all 4 admin users
-  const adminUsers = [
-    { email: "sri@propel.dental",                           name: "Sri Nagubandi" },
-    { email: "sri@healthscaledigital.com",                  name: "Sri Nagubandi" },
-    { email: "bharath.anantharaman@healthscaledigital.com", name: "Bharath Anantharaman" },
-    { email: "stephen.marino@healthscaledigital.com",       name: "Stephen Marino" },
-  ];
-  for (const u of adminUsers) {
-    const existing = await prisma.user.findFirst({ where: { email: u.email } });
-    if (!existing) {
-      await prisma.user.create({ data: { name: u.name, email: u.email, password: hashedPassword, role: "ADMIN" } });
-    } else {
-      await prisma.user.update({ where: { id: existing.id }, data: { password: hashedPassword, role: "ADMIN" } });
-    }
-    console.log(`✓ Admin user: ${u.email}`);
-  }
-
-
-  // Demo data is only for local/staging copies. It used to be written into
-  // production on every boot; now it must be asked for explicitly.
-  if (process.env.SEED_DEMO_DATA !== "true") {
-    console.log("Skipping demo data (set SEED_DEMO_DATA=true to load it).");
+  console.log("Seeding demo data...");
+  const adminUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+  if (!adminUser) {
+    console.log("No admin yet: finish the setup screen first, then restart to load demo data.");
     return;
   }
 
@@ -120,8 +96,6 @@ async function main() {
 
   // We need a user for salesRepId — find or create a placeholder
   // Use the first admin user as salesRepId for demo deals
-  const adminUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
-  if (!adminUser) throw new Error("No admin user found — check seed order");
 
   // Demo deals
   const deal1 = await prisma.deal.upsert({
