@@ -27,14 +27,15 @@ export default function ProposalDocument({ p, agencyName, logoData, clientName }
       <h1 className="text-2xl font-bold">{p.title || "Untitled proposal"}</h1>
       {p.intro && <p className="whitespace-pre-wrap text-sm leading-relaxed">{p.intro}</p>}
       <table className="w-full text-sm">
-        <thead><tr className="border-b border-slate-300 text-xs text-slate-500"><th className="text-left py-2">Item</th><th className="text-right py-2 w-16">Qty</th><th className="text-right py-2 w-28">Price</th><th className="text-right py-2 w-28">Amount</th></tr></thead>
+        <thead><tr className="border-b border-slate-300 text-xs text-slate-500"><th className="text-left py-2">Item</th><th className="hidden sm:table-cell text-right py-2 w-16">Qty</th><th className="hidden sm:table-cell text-right py-2 w-28">Price</th><th className="text-right py-2 pl-3 w-28">Amount</th></tr></thead>
         <tbody>
           {items.map((i, k) => (
             <tr key={k} className="border-b border-slate-100 align-top">
-              <td className="py-2 whitespace-pre-wrap">{i.description}{i.recurring && <span className="ml-2 text-[10px] uppercase tracking-wide text-slate-500">monthly</span>}</td>
-              <td className="py-2 text-right">{i.quantity}</td>
-              <td className="py-2 text-right">{money(i.unitPrice)}</td>
-              <td className="py-2 text-right">{money(i.quantity * i.unitPrice)}{i.recurring ? "/mo" : ""}</td>
+              <td className="py-2 whitespace-pre-wrap">{i.description}{i.recurring && <span className="ml-2 text-[10px] uppercase tracking-wide text-slate-500">monthly</span>}
+                <span className="sm:hidden block text-xs text-slate-500">{i.quantity} × {money(i.unitPrice)}</span></td>
+              <td className="hidden sm:table-cell py-2 text-right">{i.quantity}</td>
+              <td className="hidden sm:table-cell py-2 pl-2 text-right">{money(i.unitPrice)}</td>
+              <td className="py-2 pl-3 text-right whitespace-nowrap">{money(i.quantity * i.unitPrice)}{i.recurring ? "/mo" : ""}</td>
             </tr>
           ))}
           {items.length === 0 && <tr><td colSpan={4} className="py-4 text-center text-slate-400">No items yet</td></tr>}
