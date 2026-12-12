@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import { formatCurrency } from "@/lib/utils";
+import { useCrmConfig } from "@/lib/useCrmConfig";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const yearStart = () => `${new Date().getFullYear()}-01-01`;
 const pctText = (v: number | null) => (v === null ? "—" : `${v}%`);
-const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -22,6 +22,7 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: stri
 export default function ReportsPage() {
   const { data: session } = useSession();
   const role = (session?.user as any)?.role ?? "";
+  const { stages, stageLabel } = useCrmConfig();
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(today());
   const [data, setData] = useState<any>(null);
@@ -63,7 +64,7 @@ export default function ReportsPage() {
             <div className="bg-card border border-border rounded-xl p-5">
               <h2 className="text-sm font-semibold text-foreground mb-4">Open pipeline by stage</h2>
               <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={data.pipelineByStage.map((p: any) => ({ ...p, stage: cap(p.stage) }))} margin={{ left: 8, right: 8 }}>
+                <BarChart data={data.pipelineByStage.filter((p: any) => p.count > 0 || !stages.find((x) => x.stage === p.stage)?.hidden).map((p: any) => ({ ...p, stage: stageLabel(p.stage) }))} margin={{ left: 8, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
                   <YAxis tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />

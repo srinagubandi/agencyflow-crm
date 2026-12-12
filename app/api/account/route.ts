@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { HttpError, json, parseBody, requireUser, route } from "@/lib/api";
 import { accountUpdate } from "@/lib/validation";
 
@@ -24,5 +25,7 @@ export const PUT = route(async (req) => {
     data.password = await bcrypt.hash(body.newPassword, 12);
   }
   const me = await prisma.user.update({ where: { id: user.id }, data, select: { id: true, name: true, email: true, role: true } });
+  if (data.password) await audit(user, "password_change", "User", user.id, "Changed their own password");
+  if (data.name && data.name !== user.name) await audit(user, "update", "User", user.id, `Renamed themselves to ${data.name}`);
   return json(me);
 });

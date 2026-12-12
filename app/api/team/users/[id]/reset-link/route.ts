@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { HttpError, json, notFound, requireRole, requireUser, route } from "@/lib/api";
 import { sendEmail } from "@/lib/email";
 import { getSettings } from "@/lib/settings";
@@ -24,5 +25,6 @@ export const POST = route<Ctx>(async (req, { params }) => {
     subject: `Reset your ${agencyName} CRM password`,
     text: `An admin created a password reset link for you. It expires in 24 hours:\n${link}\n`,
   });
+  await audit(admin, "reset_link", "User", target.id, `Created a password reset link for ${target.email}`);
   return json({ link, emailed });
 });

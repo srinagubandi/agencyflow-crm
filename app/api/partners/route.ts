@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { partnerCreate } from "@/lib/validation";
+import { audit } from "@/lib/audit";
 
 export const GET = route(async () => {
   const user = await requireUser();
@@ -15,5 +16,6 @@ export const POST = route(async (req) => {
   requireRole(user, "ADMIN");
   const body = await parseBody(req, partnerCreate);
   const partner = await prisma.partner.create({ data: body });
+  await audit(user, "create", "Partner", partner.id, `Added partner ${partner.name}`, { commissionType: partner.commissionType, commissionRate: partner.commissionRate, commissionTrigger: partner.commissionTrigger });
   return json(partner, 201);
 });

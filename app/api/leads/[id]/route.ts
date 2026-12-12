@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { assertStaffUser, HttpError, json, notFound, parseBody, partnerFor, requireRole, requireUser, route } from "@/lib/api";
 import { onLeadAccepted } from "@/lib/commissions";
 import { notify, partnerUserId } from "@/lib/notify";
@@ -31,6 +32,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
     if (done.count !== 1) throw new HttpError(409, "This lead has already been reviewed");
     const uid = await partnerUserId(lead.partnerId);
     if (uid) await notify([uid], { title: `Lead not accepted: ${lead.companyName}`, body: body.reason, link: "/dashboard/leads", email: true });
+    await audit(user, "reject", "Lead", lead.id, `Declined lead ${lead.companyName}`, { reason: body.reason });
     return json({ status: "REJECTED" });
   }
 
@@ -69,6 +71,7 @@ export const POST = route<Ctx>(async (req, { params }) => {
     return deal;
   });
 
+  await audit(user, "accept", "Lead", lead.id, `Accepted lead ${lead.companyName}; created deal ${deal.name}`);
   await onLeadAccepted(lead.id);
   const uid = await partnerUserId(lead.partnerId);
   if (uid) await notify([uid], { title: `Lead accepted: ${lead.companyName}`, link: "/dashboard/leads", email: true });

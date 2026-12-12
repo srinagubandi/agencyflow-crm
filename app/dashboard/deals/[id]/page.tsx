@@ -6,12 +6,15 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ArrowLeft } from "lucide-react";
 import Timeline from "@/components/Timeline";
-import { DEAL_STAGES, formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
+import { useCrmConfig } from "@/lib/useCrmConfig";
+import { CustomFieldValues } from "@/components/CustomFieldInputs";
 
 export default function DealDetailPage({ params }: { params: { id: string } }) {
   const { data: session } = useSession();
   const role = (session?.user as any)?.role ?? "";
   const staff = role === "ADMIN" || role === "SALES_REP";
+  const { stages, stageLabel } = useCrmConfig();
   const [deal, setDeal] = useState<any>(null);
   const [missing, setMissing] = useState(false);
   const [tick, setTick] = useState(0);
@@ -25,8 +28,8 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
 
   const moveTo = async (stage: string) => {
     const r = await fetch(`/api/deals/${params.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
-    if (!r.ok) { toast.error("Could not change stage"); return; }
-    toast.success(`Moved to ${stage.toLowerCase()}`);
+    if (!r.ok) { toast.error((await r.json().catch(() => null))?.error ?? "Could not change stage"); return; }
+    toast.success(`Moved to ${stageLabel(stage)}`);
     await load(); setTick((t) => t + 1);
   };
 
@@ -52,7 +55,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
           <label className="text-sm flex items-center gap-2">
             <span className="text-muted-foreground">Stage</span>
             <select value={deal.stage} onChange={(e) => moveTo(e.target.value)} aria-label="Stage" className="border border-input rounded-lg px-2 h-9 bg-background">
-              {DEAL_STAGES.map((s) => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
+              {stages.filter((s) => !s.hidden || s.stage === deal.stage).map((s) => <option key={s.stage} value={s.stage}>{s.label}</option>)}
             </select>
           </label>
         )}
@@ -60,7 +63,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
       <div className="grid lg:grid-cols-3 gap-5">
         <div className="bg-card border border-border rounded-xl p-5 h-fit">
           <h2 className="font-semibold text-foreground mb-2">Details</h2>
-          {row("Stage", deal.stage.charAt(0) + deal.stage.slice(1).toLowerCase())}
+          {row("Stage", stageLabel(deal.stage))}
           {row("Value", formatCurrency(deal.value))}
           {deal.monthlyValue ? row("Monthly retainer", formatCurrency(deal.monthlyValue)) : null}
           {staff && row("Probability", `${deal.probability}%`)}
@@ -69,6 +72,7 @@ export default function DealDetailPage({ params }: { params: { id: string } }) {
           {deal.lostAt && row("Lost on", format(new Date(deal.lostAt), "MMM d, yyyy"))}
           {row("Sales rep", deal.salesRep?.name ?? "—")}
           {row("Partner", deal.partner?.name ?? "—")}
+          {staff && <CustomFieldValues entity="DEAL" values={deal.customFields} />}
           {staff && deal.notes && <div className="pt-3"><p className="text-xs text-muted-foreground mb-1">Notes</p><p className="text-sm whitespace-pre-wrap">{deal.notes}</p></div>}
         </div>
         <div className="lg:col-span-2">

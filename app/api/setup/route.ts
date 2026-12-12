@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { HttpError, json, parseBody, route } from "@/lib/api";
 import { needsSetup } from "@/lib/settings";
 import { setupInput } from "@/lib/validation";
@@ -26,5 +27,6 @@ export const POST = route(async (req) => {
       select: { id: true, email: true },
     });
   });
+  await audit({ id: user.id, name: body.name }, "setup", "Settings", "app", `Set up this CRM for ${body.agencyName}`);
   return json(user, 201);
 });

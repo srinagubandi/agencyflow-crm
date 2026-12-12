@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { HttpError, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { issueInviteLink } from "@/lib/team";
 import { newToken } from "@/lib/tokens";
@@ -41,5 +42,6 @@ export const POST = route(async (req) => {
     },
   });
   const sent = await issueInviteLink(invite.id, req.nextUrl.origin);
+  await audit(user, "invite", "User", null, `Invited ${invite.email} as ${invite.role.toLowerCase().replace("_", " ")}`);
   return json({ id: invite.id, email: invite.email, role: invite.role, ...sent }, 201);
 });

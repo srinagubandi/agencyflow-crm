@@ -37,11 +37,12 @@ const clientFields = {
   instagram: optStr(),
   facebook: optStr(),
   twitter: optStr(),
+  customFields: z.unknown().optional(), // checked against the agency's definitions in lib/customFields
 };
 export const clientCreate = z.object({ name: reqStr(), ...clientFields });
 export const clientUpdate = z.object({ name: reqStr().optional(), ...clientFields });
 
-const contactFields = { email: optEmail(), phone: optStr(50), role: optStr(100), linkedin: optStr() };
+const contactFields = { email: optEmail(), phone: optStr(50), role: optStr(100), linkedin: optStr(), customFields: z.unknown().optional() };
 export const contactCreate = z.object({ name: reqStr(), clientId: reqId(), ...contactFields });
 export const contactUpdate = z.object({ name: reqStr().optional(), ...contactFields });
 
@@ -55,6 +56,7 @@ export const dealCreate = z.object({
   salesRepId: optId(),
   partnerId: optId(),
   monthlyValue: optMoney(),
+  customFields: z.unknown().optional(),
 });
 export const dealUpdate = z.object({
   name: reqStr().optional(),
@@ -66,6 +68,7 @@ export const dealUpdate = z.object({
   salesRepId: optId(),
   partnerId: optId(),
   monthlyValue: optMoney(),
+  customFields: z.unknown().optional(),
 });
 
 export const activityCreate = z.object({ dealId: reqId(), type: ACTIVITY_TYPE.default("NOTE"), notes: reqStr(10000) });
@@ -215,4 +218,35 @@ export const importClients = z.object({
 export const retainerFill = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
   month: z.coerce.number().int().min(1).max(12),
+});
+
+// ---- Phase 4: stages, custom fields ----
+const stageSetting = z.object({
+  label: z.string().trim().min(1, "Stage name is required").max(40),
+  probability: z.coerce.number().int().min(0).max(100),
+  hidden: z.boolean().default(false),
+});
+export const stageConfigUpdate = z.object({
+  stages: z.object({
+    LEAD: stageSetting, QUALIFIED: stageSetting, PROPOSAL: stageSetting,
+    NEGOTIATION: stageSetting, WON: stageSetting, LOST: stageSetting,
+  }),
+  applyToOpenDeals: z.boolean().default(false),
+});
+export const CUSTOM_FIELD_ENTITY = z.enum(["CLIENT", "CONTACT", "DEAL"]);
+export const CUSTOM_FIELD_TYPE = z.enum(["TEXT", "NUMBER", "DATE", "SELECT", "CHECKBOX"]);
+const fieldOptions = z.array(z.string().trim().min(1).max(80)).max(50).default([]);
+export const customFieldCreate = z.object({
+  entity: CUSTOM_FIELD_ENTITY,
+  label: reqStr(60),
+  type: CUSTOM_FIELD_TYPE.default("TEXT"),
+  options: fieldOptions,
+  required: z.boolean().default(false),
+}).refine((f) => f.type !== "SELECT" || f.options.length > 0, { message: "A dropdown needs at least one option", path: ["options"] });
+export const customFieldUpdate = z.object({
+  label: reqStr(60).optional(),
+  options: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+  required: z.boolean().optional(),
+  position: z.coerce.number().int().min(0).max(1000).optional(),
+  archived: z.boolean().optional(),
 });

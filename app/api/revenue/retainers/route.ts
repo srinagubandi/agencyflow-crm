@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { retainerFill } from "@/lib/validation";
 import { onRevenueSaved } from "@/lib/commissions";
@@ -46,5 +47,6 @@ export const POST = route(async (req) => {
     return made;
   });
   for (const e of entries) await onRevenueSaved(e);
+  if (created.length) await audit(user, "fill_retainers", "Revenue", null, `Filled ${year}-${String(month).padStart(2, "0")} revenue from retainers for ${created.length} client(s)`, { created });
   return json({ created, skipped });
 });

@@ -4,10 +4,13 @@ import Link from "next/link";
 import { ArrowLeft, Globe, Mail, MapPin, Phone } from "lucide-react";
 import Timeline from "@/components/Timeline";
 import { formatCurrency } from "@/lib/utils";
+import { useCrmConfig } from "@/lib/useCrmConfig";
+import { CustomFieldValues } from "@/components/CustomFieldInputs";
 
 export default function ClientDetailPage({ params }: { params: { id: string } }) {
   const [client, setClient] = useState<any>(null);
   const [missing, setMissing] = useState(false);
+  const { stageLabel } = useCrmConfig();
 
   useEffect(() => {
     fetch(`/api/clients/${params.id}`).then(async (r) => (r.ok ? setClient(await r.json()) : setMissing(true)));
@@ -30,6 +33,12 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
       </div>
       <div className="grid lg:grid-cols-3 gap-5">
         <div className="space-y-5">
+          {client.customFields && Object.keys(client.customFields).length > 0 && (
+            <div className="bg-card border border-border rounded-xl p-5">
+              <h2 className="font-semibold text-foreground mb-2">Details</h2>
+              <CustomFieldValues entity="CLIENT" values={client.customFields} />
+            </div>
+          )}
           <div className="bg-card border border-border rounded-xl p-5">
             <h2 className="font-semibold text-foreground mb-2">Deals <span className="text-muted-foreground font-normal text-sm">({open.length} open)</span></h2>
             {client.deals.length === 0 && <p className="text-sm text-muted-foreground">No deals you can see.</p>}
@@ -37,7 +46,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
               {client.deals.map((d: any) => (
                 <li key={d.id} className="flex justify-between gap-2 text-sm">
                   <Link href={`/dashboard/deals/${d.id}`} className="text-primary hover:underline truncate">{d.name}</Link>
-                  <span className="text-muted-foreground shrink-0">{d.stage.toLowerCase()} · {formatCurrency(d.value)}</span>
+                  <span className="text-muted-foreground shrink-0">{stageLabel(d.stage)} · {formatCurrency(d.value)}</span>
                 </li>
               ))}
             </ul>
@@ -51,6 +60,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
                   <p className="text-foreground">{c.name}{c.role && <span className="text-muted-foreground"> · {c.role}</span>}</p>
                   {c.email && <a href={`mailto:${c.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-primary"><Mail className="w-3 h-3" />{c.email}</a>}
                   {c.phone && <p className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{c.phone}</p>}
+                  <div className="pl-1"><CustomFieldValues entity="CONTACT" values={c.customFields} /></div>
                 </li>
               ))}
             </ul>
