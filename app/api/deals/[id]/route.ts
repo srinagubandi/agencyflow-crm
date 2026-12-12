@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { STAGE_PROBABILITY } from "@/lib/utils";
 import { dealScope, findScopedDeal, json, notFound, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { dealUpdate } from "@/lib/validation";
+import { onDealStageChange, syncWonCommission } from "@/lib/commissions";
 
 type Ctx = { params: { id: string } };
 
@@ -24,7 +25,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 export const PUT = route<Ctx>(async (req, { params }) => {
   const user = await requireUser();
   requireRole(user, "ADMIN", "SALES_REP");
-  await findScopedDeal(user, params.id); // reps may only edit their own deals
+  const before = await findScopedDeal(user, params.id); // reps may only edit their own deals
   const body = await parseBody(req, dealUpdate);
   const { salesRepId, ...rest } = body;
   const data: any = { ...rest };
@@ -32,6 +33,8 @@ export const PUT = route<Ctx>(async (req, { params }) => {
   // Only admins may reassign a deal to another rep; a rep's own id is ignored.
   if (user.role === "ADMIN" && salesRepId) data.salesRepId = salesRepId;
   const deal = await prisma.deal.update({ where: { id: params.id }, data });
+  if (body.stage && body.stage !== before.stage) await onDealStageChange(deal.id, before.stage, body.stage);
+  else if (deal.stage === "WON" && (deal.value !== before.value || deal.partnerId !== before.partnerId)) await syncWonCommission(deal.id);
   return json(deal);
 });
 

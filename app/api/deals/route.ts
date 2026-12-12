@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { STAGE_PROBABILITY } from "@/lib/utils";
 import { dealScope, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
 import { dealCreate } from "@/lib/validation";
+import { onDealStageChange } from "@/lib/commissions";
 
 export const GET = route(async () => {
   const user = await requireUser();
@@ -36,5 +37,6 @@ export const POST = route(async (req) => {
     },
     include: { client: { select: { id: true, name: true } }, salesRep: { select: { id: true, name: true } } },
   });
+  if (deal.stage === "WON") await onDealStageChange(deal.id, null, "WON");
   return json(deal, 201);
 });

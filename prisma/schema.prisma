@@ -40,6 +40,18 @@ enum CommissionType {
   PERCENTAGE
 }
 
+enum CommissionTrigger {
+  DEAL_WON
+  LEAD_ACCEPTED
+  RECURRING
+}
+
+enum LeadStatus {
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+}
+
 enum CommissionStatus {
   Pending
   Approved
@@ -61,6 +73,9 @@ model User {
   sessions      Session[]
   deals         Deal[]       @relation("SalesRepDeals")
   activities    Activity[]
+  notifications Notification[]
+  leadsSubmitted Lead[]      @relation("LeadSubmitter")
+  leadsReviewed  Lead[]      @relation("LeadReviewer")
   tasksAssigned Task[]       @relation("AssignedTasks")
   tasksCreated  Task[]       @relation("CreatedTasks")
   partner       Partner?     @relation("PartnerUser")
@@ -136,6 +151,11 @@ model Partner {
   phone          String?
   commissionType CommissionType   @default(PERCENTAGE)
   commissionRate Float            @default(0)
+  /// When a commission is earned: deal won, lead accepted, or monthly on client revenue.
+  commissionTrigger CommissionTrigger @default(DEAL_WON)
+  /// For RECURRING: how many months after the deal is won commissions keep coming (null = no limit).
+  recurringMonths Int?
+  leads          Lead[]
   userId         String?          @unique
   user           User?            @relation("PartnerUser", fields: [userId], references: [id])
   commissions    Commission[]
@@ -152,6 +172,8 @@ model Deal {
   stage       DealStage    @default(LEAD)
   probability Int          @default(10)
   closeDate   DateTime?
+  wonAt       DateTime?
+  lead        Lead?
   notes       String?      @db.Text
   clientId    String
   client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -204,6 +226,8 @@ model Commission {
   deal       Deal             @relation(fields: [dealId], references: [id], onDelete: Cascade)
   partnerId  String
   partner    Partner          @relation(fields: [partnerId], references: [id])
+  /// Set on commissions the app creates itself, so the same event never pays twice.
+  autoKey    String?          @unique
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 }
@@ -253,4 +277,45 @@ model PasswordResetToken {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+model Lead {
+  id            String     @id @default(cuid())
+  partnerId     String
+  partner       Partner    @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  submittedById String?
+  submittedBy   User?      @relation("LeadSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  companyName   String
+  contactName   String?
+  email         String?
+  phone         String?
+  website       String?
+  notes         String?    @db.Text
+  status        LeadStatus @default(SUBMITTED)
+  rejectReason  String?
+  /// Set when the company or email already matched an existing client or lead at submission.
+  duplicateNote String?
+  dealId        String?    @unique
+  deal          Deal?      @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  reviewedById  String?
+  reviewedBy    User?      @relation("LeadReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt    DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  @@index([partnerId])
+  @@index([status])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  link      String?
+  /// Prevents sending the same reminder twice.
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId, readAt])
 }

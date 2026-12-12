@@ -46,7 +46,24 @@ export const GET = route(async () => {
     commissionSummary = Array.from(byStatus.entries()).map(([status, total]) => ({ status, total }));
   }
 
+  // Partner summary: their leads and what they are owed.
+  let partnerSummary: null | { leadsSent: number; leadsOpen: number; leadsWon: number; owed: number; paid: number } = null;
+  if (user.role === "PARTNER") {
+    const [leads, comms] = await Promise.all([
+      prisma.lead.findMany({ where: { partner: { userId: user.id } }, select: { status: true, deal: { select: { stage: true } } } }),
+      prisma.commission.findMany({ where: { partner: { userId: user.id } }, select: { status: true, amount: true } }),
+    ]);
+    partnerSummary = {
+      leadsSent: leads.length,
+      leadsOpen: leads.filter((l) => l.status === "SUBMITTED" || (l.status === "ACCEPTED" && l.deal && !["WON", "LOST"].includes(l.deal.stage))).length,
+      leadsWon: leads.filter((l) => l.deal?.stage === "WON").length,
+      owed: comms.filter((c) => c.status !== "Paid").reduce((a, c) => a + c.amount, 0),
+      paid: comms.filter((c) => c.status === "Paid").reduce((a, c) => a + c.amount, 0),
+    };
+  }
+
   return NextResponse.json({
+    partnerSummary,
     totalDeals: deals.length,
     wonDeals: wonDeals.length,
     totalRevenue,

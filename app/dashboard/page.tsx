@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { DollarSign, TrendingUp, FileBarChart, Trophy, AlertCircle } from "lucide-react";
+import { DollarSign, TrendingUp, FileBarChart, Trophy, AlertCircle, Send, Clock, Wallet } from "lucide-react";
+import Link from "next/link";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
@@ -39,6 +40,25 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{[1,2,3,4].map(i=><div key={i} className="h-24 bg-muted rounded-xl"/>)}</div>
     </div>
   );
+
+  if (role === "PARTNER" && data?.partnerSummary) {
+    const p = data.partnerSummary;
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div><h1 className="text-2xl font-bold text-foreground">Welcome back</h1><p className="text-sm text-muted-foreground mt-1">Your referrals and commissions</p></div>
+          <Link href="/dashboard/leads" className="h-9 px-4 bg-primary text-white rounded-lg text-sm font-medium flex items-center">Submit a lead</Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <KpiCard label="Leads sent" value={p.leadsSent} icon={Send} color="#60a5fa" />
+          <KpiCard label="In progress" value={p.leadsOpen} icon={Clock} color="#f59e0b" />
+          <KpiCard label="Won" value={p.leadsWon} icon={Trophy} color="#22c55e" />
+          <KpiCard label="Owed to you" value={formatCurrency(p.owed)} icon={Wallet} color="#a78bfa" />
+          <KpiCard label="Paid to date" value={formatCurrency(p.paid)} icon={DollarSign} color="#2E6FA3" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
