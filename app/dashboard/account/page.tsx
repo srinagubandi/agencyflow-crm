@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { signOut, useSession } from "next-auth/react";
 import { errorText } from "@/components/AuthCard";
+import GoogleConnect from "@/components/GoogleConnect";
 
 export default function AccountPage() {
   const { update } = useSession();
@@ -55,6 +56,7 @@ export default function AccountPage() {
           <input required type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className={input} /></label>
         <button disabled={busy} className={btn}>Change password</button>
       </form>
+      <GoogleConnect />
     </div>
   );
 }

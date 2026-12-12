@@ -7,6 +7,7 @@ import { BrandMark, refreshBranding } from "@/components/Branding";
 import { errorText } from "@/components/AuthCard";
 import StageSettings from "@/components/StageSettings";
 import CustomFieldSettings from "@/components/CustomFieldSettings";
+import { GoogleSetup } from "@/components/GoogleConnect";
 
 const MAX_BYTES = 500 * 1024;
 
@@ -75,6 +76,7 @@ function SettingsPage() {
       </form>
       <StageSettings />
       <CustomFieldSettings />
+      <GoogleSetup />
     </div>
   );
 }
