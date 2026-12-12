@@ -9,7 +9,9 @@ export const GET = route(async () => {
   const user = await requireUser();
   // Partners only see their own record (not other partners' rates).
   const where = user.role === "PARTNER" ? { userId: user.id } : {};
-  const partners = await prisma.partner.findMany({ where, orderBy: { name: "asc" } });
+  // Reps need partner names for deals and leads, not each partner's commission deal.
+  const select = user.role === "SALES_REP" ? { id: true, name: true, email: true, phone: true, userId: true } : undefined;
+  const partners = await prisma.partner.findMany({ where, select, orderBy: { name: "asc" } });
   return json(partners);
 });
 

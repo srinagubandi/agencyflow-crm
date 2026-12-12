@@ -308,6 +308,22 @@ describe("revenue, users and dashboard", () => {
 });
 
 describe("skeptic review fixes", () => {
+  it("reps get partner names but not their commission rates; partners don't get deal probability", async () => {
+    signInAs(w.rep1);
+    const r = await call(partners.GET);
+    expect(r.status).toBe(200);
+    expect(r.data.length).toBeGreaterThan(0);
+    expect(r.data[0].name).toBeDefined();
+    expect(r.data[0].commissionRate).toBeUndefined();
+    expect(r.data[0].commissionType).toBeUndefined();
+    signInAs(w.admin);
+    expect((await call(partners.GET)).data[0].commissionRate).toBeDefined();
+    signInAs(w.p1User);
+    const d = await call(deals.GET);
+    expect(d.data.length).toBeGreaterThan(0);
+    expect(d.data[0].probability).toBeUndefined();
+  });
+
   it("partners get no internal notes or fields through the client endpoint", async () => {
     await prisma.deal.update({ where: { id: w.dealRep1.id }, data: { notes: "cut their rate", customFields: { secret: "x" } } });
     signInAs(w.p1User);
