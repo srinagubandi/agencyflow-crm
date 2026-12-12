@@ -20,17 +20,17 @@ export default function ProposalsPage() {
       </div>
       <div className="bg-card border border-border rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50"><tr>{["#", "Proposal", "Deal", "One-time", "Monthly", "Status", "Updated"].map((h) => <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-muted-foreground">{h}</th>)}</tr></thead>
+          <thead className="bg-muted/50"><tr>{["#", "Proposal", "Deal", "One-time", "Monthly", "Status", "Updated"].map((h) => <th key={h} className={`text-left px-4 py-2 text-xs font-semibold text-muted-foreground ${["#", "Deal", "Monthly", "Updated"].includes(h) ? "hidden sm:table-cell" : ""}`}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {shown.map((p) => (
               <tr key={p.id} data-testid="proposal-row">
-                <td className="px-4 py-2 text-muted-foreground">{p.number}</td>
-                <td className="px-4 py-2"><Link href={`/dashboard/proposals/${p.id}`} className="text-primary hover:underline">{p.title}</Link></td>
-                <td className="px-4 py-2 text-muted-foreground">{p.deal.name} · {p.deal.client.name}</td>
-                <td className="px-4 py-2">{formatCurrency(p.oneTimeTotal)}</td>
-                <td className="px-4 py-2">{p.monthlyTotal ? `${formatCurrency(p.monthlyTotal)}/mo` : "—"}</td>
+                <td className="hidden sm:table-cell px-4 py-2 text-muted-foreground">{p.number}</td>
+                <td className="px-4 py-2"><Link href={`/dashboard/proposals/${p.id}`} className="text-primary hover:underline">{p.title}</Link><p className="sm:hidden text-xs text-muted-foreground">{p.deal.client.name}</p></td>
+                <td className="hidden sm:table-cell px-4 py-2 text-muted-foreground">{p.deal.name} · {p.deal.client.name}</td>
+                <td className="px-4 py-2">{formatCurrency(p.oneTimeTotal)}{p.monthlyTotal ? <p className="sm:hidden text-xs text-muted-foreground">+ {formatCurrency(p.monthlyTotal)}/mo</p> : null}</td>
+                <td className="hidden sm:table-cell px-4 py-2">{p.monthlyTotal ? `${formatCurrency(p.monthlyTotal)}/mo` : "—"}</td>
                 <td className="px-4 py-2"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLE[p.status]}`}>{p.status.toLowerCase()}{p.status === "SENT" && p.viewedAt ? " · opened" : ""}</span></td>
-                <td className="px-4 py-2 text-muted-foreground">{format(new Date(p.updatedAt), "MMM d")}</td>
+                <td className="hidden sm:table-cell px-4 py-2 text-muted-foreground">{format(new Date(p.updatedAt), "MMM d")}</td>
               </tr>
             ))}
             {list && shown.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No proposals</td></tr>}

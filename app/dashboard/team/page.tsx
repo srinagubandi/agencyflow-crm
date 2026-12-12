@@ -111,14 +111,14 @@ export default function TeamPage() {
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50"><tr>{["Name", "Email", "Role", "Status", ""].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+          <thead className="bg-muted/50"><tr>{["Name", "Email", "Role", "Status", ""].map((h) => <th key={h} className={`${th} ${h === "Email" || h === "Status" ? "hidden sm:table-cell" : ""}`}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {data.users.map((u: any) => {
               const self = u.id === data.currentUserId;
               return (
                 <tr key={u.id} className={u.active ? "" : "opacity-60"}>
-                  <td className="px-4 py-3 font-medium">{u.name ?? "-"}{self && <span className="text-xs text-muted-foreground"> (you)</span>}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
+                  <td className="px-4 py-3 font-medium">{u.name ?? "-"}{self && <span className="text-xs text-muted-foreground"> (you)</span>}<p className="sm:hidden text-xs font-normal text-muted-foreground break-all">{u.email}{u.active ? "" : " · Deactivated"}</p></td>
+                  <td className="hidden sm:table-cell px-4 py-3 text-muted-foreground">{u.email}</td>
                   <td className="px-4 py-3">
                     {u.role === "PARTNER" || self ? <span>{ROLE_LABEL[u.role]}{u.partner ? ` · ${u.partner.name}` : ""}</span> : (
                       <select aria-label={`Role for ${u.email}`} value={u.role} onChange={(e) => updateUser(u.id, { role: e.target.value }, "Role updated")} className="border border-input rounded px-2 py-1 text-sm bg-background">
@@ -126,7 +126,7 @@ export default function TeamPage() {
                       </select>
                     )}
                   </td>
-                  <td className="px-4 py-3">{u.active ? "Active" : "Deactivated"}</td>
+                  <td className="hidden sm:table-cell px-4 py-3">{u.active ? "Active" : "Deactivated"}</td>
                   <td className="px-4 py-3">
                     {!self && (
                       <div className="flex gap-3 justify-end">

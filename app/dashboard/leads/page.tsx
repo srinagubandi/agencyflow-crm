@@ -143,7 +143,7 @@ export default function LeadsPage() {
       <div className="flex items-center justify-between">
         <div><h1 className="text-2xl font-bold text-foreground">{isAdmin ? "Lead inbox" : "My leads"}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{isAdmin ? "Leads sent in by partners. Accept to create a client and deal, or decline with a reason." : "Send us a lead and follow it here. You'll get an email as it moves along."}</p></div>
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90"><Plus className="w-4 h-4" />Submit a lead</button>
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 whitespace-nowrap shrink-0"><Plus className="w-4 h-4" />Submit a lead</button>
       </div>
 
       {isAdmin && (
