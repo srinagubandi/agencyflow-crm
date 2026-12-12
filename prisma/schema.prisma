@@ -163,7 +163,7 @@ model Partner {
   commissionType    CommissionType    @default(PERCENTAGE)
   commissionRate    Float             @default(0)
   /// When a commission is earned: deal won, lead accepted, or monthly on client revenue.
-  commissionTrigger CommissionTrigger @default(RECURRING)
+  commissionTrigger CommissionTrigger @default(DEAL_WON)
   /// For RECURRING: how many months after the deal is won commissions keep coming (null = no limit).
   recurringMonths   Int?
   leads             Lead[]
