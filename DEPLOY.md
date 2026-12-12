@@ -36,13 +36,26 @@ In your Railway service → **Variables**, add:
 | `ADMIN_EMAIL` | `sri@healthscaledigital.com` |
 | `ADMIN_PASSWORD` | Your chosen secure password |
 
-### 1d. Run database migrations & seed
+### 1d. Database migrations
 
-After first deploy, open the Railway service shell and run:
+The start command (`npm run start:prod`) runs `scripts/migrate.js`, which applies
+`prisma/migrations` with `prisma migrate deploy`. A database created by the old
+`prisma db push` flow is detected and adopted automatically (the `0_init` baseline
+is marked as applied), so no data is touched.
+
+To change the schema: edit `prisma/schema.prisma`, then run
+`npx prisma migrate dev --name describe_change` locally and commit the new folder.
+
+Sample data is only loaded when `SEED_DEMO_DATA=true` (use it for local or staging copies).
+
+### 1e. Tests
+
 ```bash
-npx prisma db push
-npm run db:seed   # creates admin user with hashed password + demo data
+createdb crm_test
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/crm_test npm test
 ```
+The tests call every API route as a signed-out user, an admin, a sales rep and a
+partner, and check what each may see and change. GitHub Actions runs them on every PR.
 
 ---
 

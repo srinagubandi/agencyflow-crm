@@ -1,19 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { contactUpdate } from "@/lib/validation";
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await req.json();
+type Ctx = { params: { id: string } };
+
+export const PUT = route<Ctx>(async (req, { params }) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const body = await parseBody(req, contactUpdate);
   const contact = await prisma.contact.update({ where: { id: params.id }, data: body });
-  return NextResponse.json(contact);
-}
+  return json(contact);
+});
 
-export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const DELETE = route<Ctx>(async (_req, { params }) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
   await prisma.contact.delete({ where: { id: params.id } });
-  return NextResponse.json({ success: true });
-}
+  return json({ success: true });
+});

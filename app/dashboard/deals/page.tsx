@@ -27,7 +27,8 @@ function ActivityPanel({ dealId, userId }: { dealId: string; userId: string }) {
   useEffect(() => { load(); }, [load]);
   const log = async () => {
     if (!notes.trim()) return;
-    await fetch("/api/activities", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ dealId, type, notes }) });
+    const r = await fetch("/api/activities", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ dealId, type, notes }) });
+    if (!r.ok) { toast.error("Could not log activity"); return; }
     setNotes(""); load();
     toast.success("Activity logged");
   };
@@ -128,15 +129,17 @@ export default function DealsPage() {
   const [expandedDeal, setExpandedDeal] = useState<string|null>(null);
 
   const load = useCallback(async () => {
+    // Partners only need their deals; the staff lists are for the edit form.
+    const staff = role !== "PARTNER";
     const [d,c,u,p] = await Promise.all([
       fetch("/api/deals").then(r=>r.json()),
-      fetch("/api/clients").then(r=>r.json()),
-      fetch("/api/users").then(r=>r.json()),
-      fetch("/api/partners").then(r=>r.json()),
+      staff ? fetch("/api/clients").then(r=>r.json()) : [],
+      staff ? fetch("/api/users").then(r=>r.json()) : [],
+      staff ? fetch("/api/partners").then(r=>r.json()) : [],
     ]);
     setDeals(Array.isArray(d)?d:[]); setClients(Array.isArray(c)?c:[]);
     setUsers(Array.isArray(u)?u:[]); setPartners(Array.isArray(p)?p:[]);
-  }, []);
+  }, [role]);
   useEffect(() => { load(); }, [load]);
 
   const filtered = deals.filter(d => !search || d.name.toLowerCase().includes(search.toLowerCase()));
@@ -146,14 +149,16 @@ export default function DealsPage() {
     e.preventDefault();
     const id = e.dataTransfer.getData("dealId");
     if (!id) return;
-    await fetch(`/api/deals/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({stage}) });
+    const r = await fetch(`/api/deals/${id}`, { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({stage}) });
+    if (!r.ok) toast.error("Could not move deal");
     load();
   };
 
   const deleteDeal = async (id: string) => {
     if (!confirm("Delete this deal?")) return;
-    await fetch(`/api/deals/${id}`, { method:"DELETE" });
-    toast.success("Deal deleted"); load();
+    const r = await fetch(`/api/deals/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Deal deleted"); else toast.error("Delete failed");
+    load();
   };
 
   return (
@@ -196,7 +201,7 @@ export default function DealsPage() {
                 <div className="p-2 space-y-2 min-h-[80px]">
                   {sd.map(d=>(
                     <div key={d.id} className="bg-card border border-border rounded-lg p-3 shadow-sm cursor-grab active:cursor-grabbing"
-                      draggable onDragStart={e=>e.dataTransfer.setData("dealId",d.id)}>
+                      draggable={role!=="PARTNER"} onDragStart={e=>e.dataTransfer.setData("dealId",d.id)}>
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-medium text-foreground leading-tight">{d.name}</p>
                         <button onClick={()=>{setEditDeal(d);setShowModal(true);}} className="p-0.5 rounded hover:bg-accent shrink-0"><ChevronDown className="w-3.5 h-3.5 text-muted-foreground"/></button>

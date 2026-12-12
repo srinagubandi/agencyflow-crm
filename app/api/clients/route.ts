@@ -1,24 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { clientCreate } from "@/lib/validation";
 
-export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const GET = route(async () => {
+  const user = await requireUser();
+  // Partners only see clients they are attached to through a deal.
+  const where = user.role === "PARTNER" ? { deals: { some: { partner: { userId: user.id } } } } : {};
   const clients = await prisma.client.findMany({
+    where,
     include: { contacts: true, _count: { select: { deals: true } } },
     orderBy: { name: "asc" },
   });
-  return NextResponse.json(clients);
-}
+  return json(clients);
+});
 
-export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const role = (session.user as any).role;
-  if (role === "PARTNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const body = await req.json();
+export const POST = route(async (req) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const body = await parseBody(req, clientCreate);
   const client = await prisma.client.create({ data: body });
-  return NextResponse.json(client, { status: 201 });
-}
+  return json(client, 201);
+});

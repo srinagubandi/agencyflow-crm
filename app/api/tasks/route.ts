@@ -1,13 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { assertStaffUser, findScopedDeal, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { taskCreate } from "@/lib/validation";
 
-export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const user = session.user as any;
-  const where = user.role === "ADMIN" ? {} : { assigneeId: user.id };
+export const GET = route(async () => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const where = user.role === "ADMIN" ? {} : { OR: [{ assigneeId: user.id }, { createdById: user.id }] };
   const tasks = await prisma.task.findMany({
     where,
     include: {
@@ -16,20 +14,27 @@ export async function GET() {
     },
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json(tasks);
-}
+  return json(tasks);
+});
 
-export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await req.json();
+export const POST = route(async (req) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const body = await parseBody(req, taskCreate);
+  if (body.dealId) await findScopedDeal(user, body.dealId);
+  const assigneeId = body.assigneeId ?? user.id;
+  if (assigneeId !== user.id) await assertStaffUser(assigneeId);
   const task = await prisma.task.create({
     data: {
-      ...body,
-      createdById: (session.user as any).id,
-      dueDate: body.dueDate ? new Date(body.dueDate) : null,
+      title: body.title,
+      description: body.description ?? null,
+      priority: body.priority,
+      dueDate: body.dueDate ?? null,
+      dealId: body.dealId ?? null,
+      assigneeId,
+      createdById: user.id,
     },
     include: { assignee: { select: { id: true, name: true } } },
   });
-  return NextResponse.json(task, { status: 201 });
-}
+  return json(task, 201);
+});

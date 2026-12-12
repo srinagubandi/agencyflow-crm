@@ -15,9 +15,6 @@ dist/
 .env.production
 .env.development
 
-# Prisma
-prisma/migrations/
-
 # Misc
 .DS_Store
 *.pem

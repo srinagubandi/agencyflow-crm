@@ -48,8 +48,9 @@ export default function PartnersPage() {
   useEffect(() => { load(); }, [load]);
   const del = async (id: string) => {
     if (!confirm("Delete partner?")) return;
-    await fetch(`/api/partners/${id}`, { method:"DELETE" });
-    toast.success("Partner deleted"); load();
+    const r = await fetch(`/api/partners/${id}`, { method:"DELETE" });
+    if (r.ok) toast.success("Partner deleted"); else toast.error("Delete failed");
+    load();
   };
   return (
     <div className="space-y-5">

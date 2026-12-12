@@ -1,14 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { STAGE_PROBABILITY } from "@/lib/utils";
+import { dealScope, findScopedDeal, json, notFound, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { dealUpdate } from "@/lib/validation";
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const deal = await prisma.deal.findUnique({
-    where: { id: params.id },
+type Ctx = { params: { id: string } };
+
+export const GET = route<Ctx>(async (_req, { params }) => {
+  const user = await requireUser();
+  const deal = await prisma.deal.findFirst({
+    where: { id: params.id, ...dealScope(user) },
     include: {
       client: true,
       salesRep: { select: { id: true, name: true, email: true } },
@@ -17,26 +17,28 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
       tasks: { include: { assignee: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
     },
   });
-  return NextResponse.json(deal);
-}
+  if (!deal) throw notFound();
+  return json(deal);
+});
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await req.json();
-  const updateData: any = { ...body };
-  if (body.stage) updateData.probability = STAGE_PROBABILITY[body.stage] ?? 10;
-  if (body.closeDate) updateData.closeDate = new Date(body.closeDate);
-  if (body.closeDate === null) updateData.closeDate = null;
-  if (body.value !== undefined) updateData.value = parseFloat(body.value);
-  const deal = await prisma.deal.update({ where: { id: params.id }, data: updateData });
-  return NextResponse.json(deal);
-}
+export const PUT = route<Ctx>(async (req, { params }) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  await findScopedDeal(user, params.id); // reps may only edit their own deals
+  const body = await parseBody(req, dealUpdate);
+  const { salesRepId, ...rest } = body;
+  const data: any = { ...rest };
+  if (body.stage) data.probability = STAGE_PROBABILITY[body.stage] ?? 10;
+  // Only admins may reassign a deal to another rep; a rep's own id is ignored.
+  if (user.role === "ADMIN" && salesRepId) data.salesRepId = salesRepId;
+  const deal = await prisma.deal.update({ where: { id: params.id }, data });
+  return json(deal);
+});
 
-export async function DELETE(_: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if ((session.user as any).role === "PARTNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+export const DELETE = route<Ctx>(async (_req, { params }) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  await findScopedDeal(user, params.id);
   await prisma.deal.delete({ where: { id: params.id } });
-  return NextResponse.json({ success: true });
-}
+  return json({ success: true });
+});

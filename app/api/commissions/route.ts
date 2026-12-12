@@ -1,17 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { dealScope, findScopedDeal, json, parseBody, requireRole, requireUser, route } from "@/lib/api";
+import { commissionCreate } from "@/lib/validation";
 
-export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const user = session.user as any;
-  let where = {};
-  if (user.role === "PARTNER") {
-    const partner = await prisma.partner.findFirst({ where: { userId: user.id } });
-    where = partner ? { partnerId: partner.id } : { id: "none" };
-  }
+export const GET = route(async () => {
+  const user = await requireUser();
+  // Admins see all; reps see commissions on their deals; partners see their own.
+  const where =
+    user.role === "ADMIN" ? {} :
+    user.role === "PARTNER" ? { partner: { userId: user.id } } :
+    { deal: dealScope(user) };
   const commissions = await prisma.commission.findMany({
     where,
     include: {
@@ -20,21 +17,25 @@ export async function GET() {
     },
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json(commissions);
-}
+  return json(commissions);
+});
 
-export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if ((session.user as any).role === "PARTNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const body = await req.json();
+export const POST = route(async (req) => {
+  const user = await requireUser();
+  requireRole(user, "ADMIN", "SALES_REP");
+  const body = await parseBody(req, commissionCreate);
+  await findScopedDeal(user, body.dealId);
   const commission = await prisma.commission.create({
     data: {
-      ...body,
-      amount: parseFloat(body.amount),
-      payoutDate: body.payoutDate ? new Date(body.payoutDate) : null,
+      dealId: body.dealId,
+      partnerId: body.partnerId,
+      amount: body.amount,
+      // Only admins can approve or mark paid.
+      status: user.role === "ADMIN" ? body.status : "Pending",
+      payoutDate: user.role === "ADMIN" ? body.payoutDate ?? null : null,
+      notes: body.notes ?? null,
     },
     include: { deal: { select: { name: true } }, partner: { select: { name: true } } },
   });
-  return NextResponse.json(commission, { status: 201 });
-}
+  return json(commission, 201);
+});

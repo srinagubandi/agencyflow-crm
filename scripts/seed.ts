@@ -4,10 +4,15 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding demo data...");
+  console.log("Seeding admin users...");
 
   // All admin users share one password from ADMIN_PASSWORD env var
-  const adminPassword = process.env.ADMIN_PASSWORD ?? "Propel2024!";
+  // No fallback: this repo is public, so a default password would be a known login.
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    console.warn("ADMIN_PASSWORD is not set; skipping seed so no admin gets a default password.");
+    return;
+  }
   const hashedPassword = await bcrypt.hash(adminPassword, 12);
 
   // Seed all 4 admin users
@@ -27,6 +32,13 @@ async function main() {
     console.log(`✓ Admin user: ${u.email}`);
   }
 
+
+  // Demo data is only for local/staging copies. It used to be written into
+  // production on every boot; now it must be asked for explicitly.
+  if (process.env.SEED_DEMO_DATA !== "true") {
+    console.log("Skipping demo data (set SEED_DEMO_DATA=true to load it).");
+    return;
+  }
 
   // Demo clients
   const client1 = await prisma.client.upsert({
