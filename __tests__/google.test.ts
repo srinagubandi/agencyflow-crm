@@ -61,7 +61,9 @@ describe("Google connection", () => {
     const s = seal("secret-token");
     expect(s).not.toContain("secret-token");
     expect(unseal(s)).toBe("secret-token");
-    const parts = s.split("."); parts[2] = parts[2].slice(0, -2) + (parts[2].endsWith("A") ? "B" : "A") + parts[2].slice(-1);
+    // Flip one bit of the ciphertext (editing the base64 text could leave it unchanged).
+    const parts = s.split(".");
+    const enc = Buffer.from(parts[2], "base64url"); enc[0] ^= 1; parts[2] = enc.toString("base64url");
     expect(() => unseal(parts.join("."))).toThrow();
   });
 
