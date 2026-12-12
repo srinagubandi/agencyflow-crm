@@ -88,6 +88,7 @@ model User {
   auditEntries   AuditLog[]           @relation("AuditActor")
   apiKeys        ApiKey[]             @relation("ApiKeys")
   proposals      Proposal[]           @relation("ProposalAuthor")
+  googleAccount  GoogleAccount?
 }
 
 model Account {
@@ -216,6 +217,8 @@ model Activity {
   userId    String
   user      User         @relation(fields: [userId], references: [id])
   createdAt DateTime     @default(now())
+  /// Set when the activity came from Gmail or Google Calendar, so a sync never logs it twice.
+  externalId String?     @unique
 }
 
 model Task {
@@ -468,4 +471,19 @@ model Proposal {
   createdBy     User           @relation("ProposalAuthor", fields: [createdById], references: [id])
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+}
+
+/// A user's connected Google account, for Gmail and Calendar sync.
+model GoogleAccount {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email        String
+  /// Encrypted with a key derived from NEXTAUTH_SECRET; never returned by the API.
+  refreshToken String    @db.Text
+  scope        String
+  connectedAt  DateTime  @default(now())
+  lastSyncAt   DateTime?
+  lastError    String?
+  updatedAt    DateTime  @updatedAt
 }
